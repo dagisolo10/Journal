@@ -16,6 +16,14 @@
     --font-semibold: var(--font-plus-semibold);
     --font-extrabold: var(--font-plus-extrabold);
 
+    --font-britney: var(--font-britney-regular);
+    --font-britney-bold: var(--font-britney-bold);
+    --font-britney-black: var(--font-britney-black);
+    --font-britney-light: var(--font-britney-light);
+    --font-britney-medium: var(--font-britney-medium);
+    --font-britney-semibold: var(--font-britney-semibold);
+    --font-britney-extrabold: var(--font-britney-extrabold);
+
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent: var(--sidebar-accent);
