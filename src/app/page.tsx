@@ -9,9 +9,7 @@ export default function Form() {
     const users = useLiveQuery(() => dexie.user.toArray()) || [];
 
     async function addUser() {
-        await dexie.user.add({
-            id: uuidv4(),
-        });
+        await dexie.user.add({ id: uuidv4() });
     }
 
     async function deleteAll() {
