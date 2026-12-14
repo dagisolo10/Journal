@@ -2,17 +2,15 @@
 
 import { Button } from "@/components/ui/button";
 import { dexie } from "@/lib/dexie/dexie";
-import { faker } from "@faker-js/faker";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ulid } from "ulid";
+import { v4 as uuidv4 } from "uuid";
 
 export default function Form() {
     const users = useLiveQuery(() => dexie.user.toArray()) || [];
 
     async function addUser() {
         await dexie.user.add({
-            id: ulid(),
-            username: faker.internet.username(),
+            id: uuidv4(),
         });
     }
 
@@ -35,9 +33,8 @@ export default function Form() {
                 {users.map((user, i) => (
                     <div key={user.id}>
                         <p className="font-medium">
-                            <span className="text-muted-foreground">{(i + 1).toString().padStart(2, "0")}. </span>
-                            {user.username}
-                            <span className="text-muted-foreground text-xs"> ({user.id})</span>
+                            <span className="text-muted-foreground text-xs">{(i + 1).toString().padStart(2, "0")}. </span>
+                            {user.id}
                         </p>
                     </div>
                 ))}

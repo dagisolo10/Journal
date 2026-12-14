@@ -2,7 +2,9 @@
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { dexie } from "@/lib/dexie/dexie";
@@ -11,7 +13,7 @@ import { cn } from "cn";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Edit2, Trash2 } from "lucide-react";
 import { SubmitEvent, useState } from "react";
-import { ulid } from "ulid";
+import { v4 as uuidv4 } from "uuid";
 
 type AccomplishmentPayload = {
     goalId: string;
@@ -56,8 +58,8 @@ export default function AccomplishmentPage() {
             setAccomplishmentToUpdate(null);
         } else {
             await dexie.accomplishment.add({
-                id: ulid(),
-                userId: ulid(),
+                id: uuidv4(),
+                userId: uuidv4(),
                 createdAt: now,
                 updatedAt: now,
                 deletedAt: null,
@@ -141,9 +143,10 @@ export default function AccomplishmentPage() {
                         Delete all
                     </Button>
 
-                    <Button type="button" className="flex-1" onClick={() => setShowDeleted((c) => !c)}>
-                        {showDeleted ? "Hide" : "Show"} deleted
-                    </Button>
+                    <div className="flex items-center gap-2">
+                        <Checkbox id="show-deleted" checked={showDeleted} onCheckedChange={(checked) => setShowDeleted(checked === true)} />
+                        <Label htmlFor="show-deleted">Show deleted entries</Label>
+                    </div>
                 </div>
             </form>
 

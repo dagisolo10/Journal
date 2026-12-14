@@ -2,7 +2,9 @@
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { dexie } from "@/lib/dexie/dexie";
 import { Goal, GoalPayload } from "@/types/models";
@@ -10,7 +12,7 @@ import { cn } from "cn";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Edit2, Trash2 } from "lucide-react";
 import { SubmitEvent, useState } from "react";
-import { ulid } from "ulid";
+import { v4 as uuidv4 } from "uuid";
 
 const DEFAULT_GOAL: GoalPayload = { title: "", description: "" };
 
@@ -36,8 +38,8 @@ export default function GoalPage() {
             setGoalToUpdate(null);
         } else {
             await dexie.goal.add({
-                id: ulid(),
-                userId: ulid(),
+                id: uuidv4(),
+                userId: uuidv4(),
                 deletedAt: null,
                 accomplishedAt: null,
                 targetDate: undefined,
@@ -90,9 +92,11 @@ export default function GoalPage() {
                     <Button type="button" className="flex-1" onClick={deleteGoals}>
                         Delete all
                     </Button>
-                    <Button type="button" className="flex-1" onClick={() => setShowDeleted((c) => !c)}>
-                        {showDeleted ? "Hide" : "Show"} deleted
-                    </Button>
+
+                    <div className="flex items-center gap-2">
+                        <Checkbox id="show-deleted" checked={showDeleted} onCheckedChange={(checked) => setShowDeleted(checked === true)} />
+                        <Label htmlFor="show-deleted">Show deleted entries</Label>
+                    </div>
                 </div>
             </form>
 
