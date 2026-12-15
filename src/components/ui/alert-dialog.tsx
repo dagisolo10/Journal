@@ -88,13 +88,7 @@ function AlertDialogTitle({ className, ...props }: React.ComponentProps<typeof A
 }
 
 function AlertDialogDescription({ className, ...props }: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
-    return (
-        <AlertDialogPrimitive.Description
-            data-slot="alert-dialog-description"
-            className={cn("text-muted-foreground *:[a]:hover:text-foreground text-sm text-balance md:text-pretty *:[a]:underline *:[a]:underline-offset-3", className)}
-            {...props}
-        />
-    );
+    return <AlertDialogPrimitive.Description data-slot="alert-dialog-description" className={cn("text-paper-muted text-balance md:text-pretty *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-sm", className)} {...props} />;
 }
 
 function AlertDialogAction({ className, ...props }: React.ComponentProps<typeof Button>) {

@@ -1,19 +1,19 @@
-import { default as Britney, default as PlusJakarta } from "next/font/local";
+import localFont from "next/font/local";
 
-const britneyBold = Britney({ weight: "700", variable: "--font-britney-bold", src: "../../public/fonts/Britney/Britney-Variable.ttf" });
-const britneyBlack = Britney({ weight: "900", variable: "--font-britney-black", src: "../../public/fonts/Britney/Britney-Variable.ttf" });
-const britneyLight = Britney({ weight: "300", variable: "--font-britney-light", src: "../../public/fonts/Britney/Britney-Variable.ttf" });
-const britneyMedium = Britney({ weight: "500", variable: "--font-britney-medium", src: "../../public/fonts/Britney/Britney-Variable.ttf" });
-const britneyRegular = Britney({ weight: "400", variable: "--font-britney-regular", src: "../../public/fonts/Britney/Britney-Variable.ttf" });
-const britneySemibold = Britney({ weight: "600", variable: "--font-britney-semibold", src: "../../public/fonts/Britney/Britney-Variable.ttf" });
-const britneyExtraBold = Britney({ weight: "800", variable: "--font-britney-extrabold", src: "../../public/fonts/Britney/Britney-Variable.ttf" });
+const britneyBold = localFont({ weight: "700", variable: "--font-britney-bold", src: "../../public/fonts/Britney/Britney-Variable.ttf" });
+const britneyBlack = localFont({ weight: "900", variable: "--font-britney-black", src: "../../public/fonts/Britney/Britney-Variable.ttf" });
+const britneyLight = localFont({ weight: "300", variable: "--font-britney-light", src: "../../public/fonts/Britney/Britney-Variable.ttf" });
+const britneyMedium = localFont({ weight: "500", variable: "--font-britney-medium", src: "../../public/fonts/Britney/Britney-Variable.ttf" });
+const britneyRegular = localFont({ weight: "400", variable: "--font-britney-regular", src: "../../public/fonts/Britney/Britney-Variable.ttf" });
+const britneySemibold = localFont({ weight: "600", variable: "--font-britney-semibold", src: "../../public/fonts/Britney/Britney-Variable.ttf" });
+const britneyExtraBold = localFont({ weight: "800", variable: "--font-britney-extrabold", src: "../../public/fonts/Britney/Britney-Variable.ttf" });
 
-const plusJakartaBold = PlusJakarta({ weight: "700", variable: "--font-plus-bold", src: "../../public/fonts/PlusJakartaSans/PlusJakartaSans-Bold.ttf" });
-const plusJakartaLight = PlusJakarta({ weight: "300", variable: "--font-plus-light", src: "../../public/fonts/PlusJakartaSans/PlusJakartaSans-Light.ttf" });
-const plusJakartaMedium = PlusJakarta({ weight: "500", variable: "--font-plus-medium", src: "../../public/fonts/PlusJakartaSans/PlusJakartaSans-Medium.ttf" });
-const plusJakartaRegular = PlusJakarta({ weight: "400", variable: "--font-plus-regular", src: "../../public/fonts/PlusJakartaSans/PlusJakartaSans-Regular.ttf" });
-const plusJakartaSemibold = PlusJakarta({ weight: "600", variable: "--font-plus-semibold", src: "../../public/fonts/PlusJakartaSans/PlusJakartaSans-SemiBold.ttf" });
-const plusJakartaExtraBold = PlusJakarta({ weight: "800", variable: "--font-plus-extrabold", src: "../../public/fonts/PlusJakartaSans/PlusJakartaSans-ExtraBold.ttf" });
+const plusJakartaBold = localFont({ weight: "700", variable: "--font-plus-bold", src: "../../public/fonts/PlusJakartaSans/PlusJakartaSans-Bold.ttf" });
+const plusJakartaLight = localFont({ weight: "300", variable: "--font-plus-light", src: "../../public/fonts/PlusJakartaSans/PlusJakartaSans-Light.ttf" });
+const plusJakartaMedium = localFont({ weight: "500", variable: "--font-plus-medium", src: "../../public/fonts/PlusJakartaSans/PlusJakartaSans-Medium.ttf" });
+const plusJakartaRegular = localFont({ weight: "400", variable: "--font-plus-regular", src: "../../public/fonts/PlusJakartaSans/PlusJakartaSans-Regular.ttf" });
+const plusJakartaSemibold = localFont({ weight: "600", variable: "--font-plus-semibold", src: "../../public/fonts/PlusJakartaSans/PlusJakartaSans-SemiBold.ttf" });
+const plusJakartaExtraBold = localFont({ weight: "800", variable: "--font-plus-extrabold", src: "../../public/fonts/PlusJakartaSans/PlusJakartaSans-ExtraBold.ttf" });
 
 export const britney = [
     //

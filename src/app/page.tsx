@@ -1,42 +1,133 @@
 "use client";
-
-import { Button } from "@/components/ui/button";
+import EmptyState from "@/components/empty-state";
+import { useCurrentUser } from "@/hooks/custom/use-current-user";
 import { dexie } from "@/lib/dexie/dexie";
+import { cn } from "cn";
+import { format } from "date-fns";
 import { useLiveQuery } from "dexie-react-hooks";
-import { v4 as uuidv4 } from "uuid";
+import { ArrowUpRight, BookOpenText, Flag, Sparkles } from "lucide-react";
+import Link from "next/link";
+export default function Home() {
+    const { currentUser } = useCurrentUser();
 
-export default function Form() {
-    const users = useLiveQuery(() => dexie.user.toArray()) || [];
+    const entries = useLiveQuery(() => dexie.entry.toArray());
+    const goals = useLiveQuery(() => dexie.goal.toArray());
 
-    async function addUser() {
-        await dexie.user.add({ id: uuidv4() });
-    }
+    const accomplishments = useLiveQuery(() => dexie.accomplishment.toArray());
+    const ownEntries = (entries || []).filter((entry) => entry.userId === currentUser?.id && !entry.deletedAt).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
-    async function deleteAll() {
-        await dexie.user.clear();
-    }
+    const ownGoals = (goals || []).filter((goal) => goal.userId === currentUser?.id && !goal.deletedAt);
+
+    const ownAccomplishments = (accomplishments || []).filter((item) => item.userId === currentUser?.id && !item.deletedAt);
+
+    const sections = [
+        { href: "/entry", number: "01", title: "Entries", subtitle: "Pages & passages", description: "The stories, thoughts and small details of your days.", icon: BookOpenText, count: ownEntries.length },
+        { href: "/goal", number: "02", title: "Goals", subtitle: "Things becoming real", description: "Intentions you are quietly moving toward.", icon: Flag, count: ownGoals.length },
+        { href: "/accomplishment", number: "03", title: "Milestones", subtitle: "Proof of movement", description: "Every step forward, collected in one place.", icon: Sparkles, count: ownAccomplishments.length },
+    ];
 
     return (
-        <div className="page flex flex-col gap-8">
-            <div className="flex items-center gap-4">
-                <Button className="flex-1" onClick={addUser}>
-                    Add user
-                </Button>
-                <Button className="flex-1" onClick={deleteAll}>
-                    Delete all
-                </Button>
-            </div>
-
-            <div className="space-y-1">
-                {users.map((user, i) => (
-                    <div key={user.id}>
-                        <p className="font-medium">
-                            <span className="text-muted-foreground text-xs">{(i + 1).toString().padStart(2, "0")}. </span>
-                            {user.id}
-                        </p>
+        <div className="page animate-rise">
+            <section className="animate-enter grid gap-12 lg:min-h-[52vh] lg:grid-cols-[1.4fr_0.6fr] lg:items-center">
+                <div>
+                    <div className="mb-8 flex items-center gap-4">
+                        <span className="font-britney text-accent-clay text-sm font-black">✦</span> <span className="editorial-kicker text-paper-muted">A journal for {currentUser?.name || "two"}</span>
                     </div>
-                ))}
-            </div>
+                    <h1 className="font-britney text-[clamp(3.5rem,10vw,9rem)] leading-[0.86] font-black tracking-[-0.045em] text-balance">
+                        Keep what <br /> <span>matters.</span>
+                    </h1>
+                    <p className="text-paper-muted mt-8 max-w-lg text-base leading-relaxed font-light sm:text-lg">
+                        A small, private space for the things you want to remember — the goals you are chasing, the steps you have taken, and the words in between.
+                    </p>
+                    <Link href="/entry" className="bg-ink/50 group mt-10 inline-flex items-center gap-3 rounded-full border px-6 py-3 text-sm font-semibold transition-all hover:shadow-lg">
+                        Write something <ArrowUpRight className="group-hover:text-paper text-paper-muted size-4 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
+                    </Link>
+                </div>
+                <div className="animate-enter-delayed lg:justify-self-end">
+                    <div className="bg-ink/45 border-paper/15 relative w-full max-w-sm rounded-[32px] border p-8 backdrop-blur-xl">
+                        <span aria-hidden className="font-britney-black absolute -top-9 -left-4 text-[10rem] leading-none font-black select-none">
+                            “
+                        </span>
+                        <p className="font-britney-medium relative text-3xl leading-snug">The days will pass either way. At least leave a trace.</p>
+                        <div className="border-paper/10 mt-8 flex items-center gap-3 border-t pt-5">
+                            <span className="h-px flex-1 bg-white/15" /> <span className="text-paper-muted text-[10px] font-medium tracking-[0.2em] uppercase">Today&apos;s reminder</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section className="mt-24 lg:mt-32">
+                <div className="mb-6 flex items-end justify-between gap-4 px-1">
+                    <div>
+                        <p className="editorial-kicker text-paper-muted">The three rooms</p> <h2 className="font-britney-bold mt-2 text-3xl tracking-tight sm:text-4xl">Find your way in</h2>
+                    </div>
+                    <span className="hidden text-xs sm:block">Choose where to begin</span>
+                </div>
+                <div className="grid gap-4 md:grid-cols-3">
+                    {sections.map((section, index) => (
+                        <Link
+                            key={section.href}
+                            href={section.href}
+                            style={{ animationDelay: `${index * 80}ms` }}
+                            className="group animate-rise bg-ink/75 hover:bg-ink/90 border-paper/12 hover:border-paper/30 relative flex min-h-64 flex-col justify-between overflow-hidden rounded-[26px] border p-7 backdrop-blur-md transition-all duration-300 hover:-translate-y-1"
+                        >
+                            <div className="flex items-start justify-between">
+                                <span className="font-britney-black text-accent-clay text-xl">{section.number}</span> <section.icon className="group-hover:text-accent-clay text-paper-muted size-5 transition-colors" strokeWidth={1.6} />
+                            </div>
+                            <div>
+                                <p className="text-paper-muted text-[10px] font-semibold tracking-[0.22em] uppercase">{section.subtitle}</p> <h3 className="font-britney-bold mt-2 text-3xl tracking-tight">{section.title}</h3>
+                                <p className="text-paper-muted mt-2 text-sm leading-relaxed">{section.description}</p>
+                            </div>
+                            <div className="border-paper/10 mt-6 flex items-center justify-between border-t pt-4">
+                                <span className="text-paper-muted text-xs">{section.count.toString().padStart(2, "0")} kept</span>
+                                <ArrowUpRight className="group-hover:text-paper text-paper-muted size-4 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
+                            </div>
+                        </Link>
+                    ))}
+                </div>
+            </section>
+            <section className="mt-20 grid gap-4 md:grid-cols-[1.2fr_0.8fr]">
+                <div className="bg-ink/50 border-paper/12 rounded-[26px] border p-7 backdrop-blur-md sm:p-9">
+                    <div className="mb-6 flex items-baseline justify-between gap-4">
+                        <h2 className="font-britney-bold text-2xl tracking-tight sm:text-3xl">Recently written</h2>
+                        <Link href="/entry" className="hover:text-paper text-paper-muted text-xs font-semibold tracking-wide transition-colors">
+                            All entries →
+                        </Link>
+                    </div>
+                    {ownEntries.length ? (
+                        <ul className="space-y-4">
+                            {ownEntries.slice(0, 3).map((entry) => (
+                                <li key={entry.id} className="border-paper/10 flex items-center gap-4 border-t pt-4 first:border-0 first:pt-0">
+                                    <span className="text-paper-muted w-24 shrink-0 text-[10px] tracking-[0.14em] uppercase">{format(new Date(entry.createdAt), "MMM d, yyyy")}</span>
+                                    <span className="min-w-0 flex-1 truncate text-sm">{entry.title || "Untitled entry"}</span> <ArrowUpRight className="text-paper-muted size-3.5 shrink-0" />
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <EmptyState className="py-8!" icon={<BookOpenText className="size-5" />} title="No pages yet" description="Your first entry is one sentence away." />
+                    )}
+                </div>
+                <div className="bg-ink/50 border-paper/12 rounded-[26px] border p-7 backdrop-blur-md sm:p-9">
+                    <div className="mb-6 flex items-baseline justify-between gap-4">
+                        <h2 className="font-britney-bold text-2xl tracking-tight sm:text-3xl">Right now</h2>
+                        <Link href="/goal" className="hover:text-paper text-paper-muted text-xs font-semibold tracking-wide transition-colors">
+                            All goals →
+                        </Link>
+                    </div>
+                    {ownGoals.length ? (
+                        <ul className="space-y-4">
+                            {ownGoals.slice(0, 3).map((goal) => (
+                                <li key={goal.id} className="border-paper/10 flex items-center gap-3 border-t pt-4 first:border-0 first:pt-0">
+                                    <span className={cn("size-2 shrink-0 rounded-full", goal.accomplishedAt ? "bg-accent-forest" : "bg-accent-clay")} />
+                                    <span className={cn("min-w-0 flex-1 truncate text-sm", goal.accomplishedAt && "text-paper-muted line-through")}>{goal.title}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <EmptyState className="py-8!" icon={<Flag className="size-5" />} title="No goals set" description="When something calls to you, give it a name here." />
+                    )}
+                </div>
+            </section>
         </div>
     );
 }

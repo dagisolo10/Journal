@@ -11,7 +11,7 @@ type DexieEntities = Dexie & {
 export const dexie = new Dexie("journal_database") as DexieEntities;
 
 dexie.version(1).stores({
-    user: "id, username",
+    user: "id, name",
     entry: "id, title, userId, content, createdAt, updatedAt",
     accomplishment: "id, title, userId, goalId, createdAt, updatedAt, description",
     goal: "id, title, userId, createdAt, updatedAt, targetDate, description, accomplishedAt, deletedAt",

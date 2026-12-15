@@ -1,5 +1,7 @@
 "use client";
-
+import EmptyState from "@/components/empty-state";
+import PageIntro from "@/components/page-intro";
+import PageLayout from "@/components/page-layout";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -7,201 +9,268 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useCurrentUser } from "@/hooks/custom/use-current-user";
 import { dexie } from "@/lib/dexie/dexie";
 import { Accomplishment } from "@/types/models";
 import { cn } from "cn";
+import { format } from "date-fns";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Edit2, Trash2 } from "lucide-react";
+import { Edit2, Plus, Sparkles, Trash2 } from "lucide-react";
 import { SubmitEvent, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
 
-type AccomplishmentPayload = {
-    goalId: string;
-    title: string;
-    description: string;
-};
+type AccomplishmentPayload = { goalId: string; title: string; description: string };
 
-const DEFAULT_PAYLOAD: AccomplishmentPayload = {
-    title: "",
-    goalId: "",
-    description: "",
-};
+const DEFAULT_PAYLOAD: AccomplishmentPayload = { title: "", goalId: "", description: "" };
 
 export default function AccomplishmentPage() {
-    const [showDeleted, setShowDeleted] = useState(false);
+    const { currentUser } = useCurrentUser();
 
+    const [showDeleted, setShowDeleted] = useState(false);
     const [payload, setPayload] = useState<AccomplishmentPayload>(DEFAULT_PAYLOAD);
+
     const [accomplishmentToUpdate, setAccomplishmentToUpdate] = useState<Accomplishment | null>(null);
     const [accomplishmentToDelete, setAccomplishmentToDelete] = useState<Accomplishment | null>(null);
 
-    const accomplishments = useLiveQuery(() => dexie.accomplishment.toArray()) || [];
+    const accomplishments = useLiveQuery(() => dexie.accomplishment.toArray());
 
-    const goals = useLiveQuery(() => dexie.goal.toArray()) || [];
+    const goals = useLiveQuery(() => dexie.goal.toArray());
 
-    const filteredAccomplishments = accomplishments.filter(({ deletedAt }) => (showDeleted ? true : !deletedAt)).sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    const ownAccomplishments = (accomplishments || []).filter((item) => item.userId === currentUser?.id);
 
-    const goalMap = new Map(goals.map((goal) => [goal.id, goal]));
+    const ownGoals = (goals || []).filter((goal) => goal.userId === currentUser?.id && !goal.deletedAt);
+
+    const goalMap = new Map((goals || []).map((goal) => [goal.id, goal]));
+
+    const filteredAccomplishments = ownAccomplishments.filter(({ deletedAt }) => (showDeleted ? true : !deletedAt)).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
     async function submitAccomplishment(e: SubmitEvent<HTMLFormElement>) {
         e.preventDefault();
-
+        if (!currentUser) return;
         const now = new Date().toISOString();
-
         if (accomplishmentToUpdate) {
-            await dexie.accomplishment.update(accomplishmentToUpdate.id, {
-                goalId: payload.goalId,
-                title: payload.title,
-                description: payload.description || undefined,
-                updatedAt: now,
-            });
-
+            await dexie.accomplishment.update(accomplishmentToUpdate.id, { goalId: payload.goalId, title: payload.title, description: payload.description || undefined, updatedAt: now });
             setAccomplishmentToUpdate(null);
         } else {
-            await dexie.accomplishment.add({
-                id: uuidv4(),
-                userId: uuidv4(),
-                createdAt: now,
-                updatedAt: now,
-                deletedAt: null,
-                title: payload.title,
-                goalId: payload.goalId,
-                description: payload.description || undefined,
-            });
+            await dexie.accomplishment.add({ id: uuidv4(), userId: currentUser.id, createdAt: now, updatedAt: now, deletedAt: null, title: payload.title, goalId: payload.goalId, description: payload.description || undefined });
         }
-
         setPayload(DEFAULT_PAYLOAD);
     }
 
     function selectAccomplishmentToEdit(accomplishment: Accomplishment) {
         setAccomplishmentToUpdate(accomplishment);
-
-        setPayload({
-            title: accomplishment.title,
-            goalId: accomplishment.goalId,
-            description: accomplishment.description || "",
-        });
+        setPayload({ title: accomplishment.title, goalId: accomplishment.goalId, description: accomplishment.description || "" });
     }
 
-    async function deleteAccomplishment() {
-        if (!accomplishmentToDelete) return;
-
-        await dexie.accomplishment.update(accomplishmentToDelete.id, { deletedAt: new Date().toISOString() });
-
-        setAccomplishmentToDelete(null);
-    }
-
-    async function deleteAccomplishments() {
-        const now = new Date().toISOString();
-
-        await dexie.accomplishment.bulkUpdate(accomplishments.filter(({ deletedAt }) => !deletedAt).map(({ id }) => ({ key: id, changes: { deletedAt: now } })));
-    }
-
-    function cancelEdit() {
+    function resetFields() {
         setAccomplishmentToUpdate(null);
         setPayload(DEFAULT_PAYLOAD);
     }
 
-    return (
-        <div className="page mx-auto flex max-w-4xl flex-col gap-4">
-            <form onSubmit={submitAccomplishment} className="space-y-4">
-                <div className="space-y-4">
-                    <Select value={payload.goalId} items={goals.map(({ id, title }) => ({ label: title, value: id }))} onValueChange={(value) => typeof value === "string" && setPayload((c) => ({ ...c, goalId: value }))}>
-                        <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Select a goal..." />
-                        </SelectTrigger>
+    async function deleteAccomplishment() {
+        if (!accomplishmentToDelete) return;
+        await dexie.accomplishment.update(accomplishmentToDelete.id, { deletedAt: new Date().toISOString() });
+        setAccomplishmentToDelete(null);
+        if (accomplishmentToUpdate?.id === accomplishmentToDelete.id) resetFields();
+    }
 
-                        <SelectContent alignItemWithTrigger={false}>
-                            <SelectGroup>
-                                {goals.map((goal) => (
-                                    <SelectItem key={goal.id} value={goal.id} className={"pr-2"} disabled={!!goal.deletedAt}>
-                                        <div className="flex w-full items-center justify-between">
-                                            <p>{goal.title}</p>
-                                            {goal.deletedAt && <p className="text-muted-foreground">(Deleted)</p>}
-                                        </div>
-                                    </SelectItem>
-                                ))}
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
+    async function deleteAccomplishments() {
+        await dexie.accomplishment.bulkUpdate(ownAccomplishments.filter(({ deletedAt }) => !deletedAt).map(({ id }) => ({ key: id, changes: { deletedAt: new Date().toISOString() } })));
+        resetFields();
+    }
 
-                    <Input value={payload.title} onChange={(e) => setPayload((c) => ({ ...c, title: e.target.value }))} placeholder="Enter accomplishment title..." required />
-                    <Textarea className="min-h-24" value={payload.description} onChange={(e) => setPayload((c) => ({ ...c, description: e.target.value }))} placeholder="Describe your accomplishment..." />
-                </div>
+    const groups = ownGoals.map((goal) => ({ goal, items: filteredAccomplishments.filter((item) => item.goalId === goal.id) })).filter((group) => group.items.length);
+    const ungrouped = filteredAccomplishments.filter((item) => !goalMap.get(item.goalId) || goalMap.get(item.goalId)?.deletedAt);
 
-                <div className="flex items-center gap-4">
-                    <Button type="submit" className="flex-1" disabled={!payload.title.trim() || !payload.goalId}>
-                        {accomplishmentToUpdate ? "Update" : "Add"} accomplishment
-                    </Button>
-
-                    {accomplishmentToUpdate && (
-                        <Button type="button" variant="outline" onClick={cancelEdit}>
-                            Cancel
-                        </Button>
-                    )}
-
-                    <Button type="button" className="flex-1" variant="destructive" onClick={deleteAccomplishments}>
-                        Delete all
-                    </Button>
-
-                    <div className="flex items-center gap-2">
-                        <Checkbox id="show-deleted" checked={showDeleted} onCheckedChange={(checked) => setShowDeleted(checked === true)} />
-                        <Label htmlFor="show-deleted">Show deleted entries</Label>
+    function renderItem(item: Accomplishment, index: number) {
+        return (
+            <li key={item.id} className={cn("group animate-rise border-paper/10 flex items-start gap-4 border-b py-4 last:border-0", item.deletedAt && "opacity-40")} style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}>
+                <span className="bg-accent-forest/10 text-accent-forest mt-1 flex size-7 shrink-0 items-center justify-center rounded-full">
+                    <Sparkles className="size-3.5" strokeWidth={1.7} />
+                </span>
+                <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                        <p className="font-britney-bold text-lg leading-snug sm:text-xl">{item.title}</p>
+                        <span className="text-paper-muted shrink-0 text-[10px] tracking-[0.12em] uppercase">{format(new Date(item.createdAt), "MMM d, yyyy")}</span>
                     </div>
+                    {item.description && <p className="text-paper-muted mt-1.5 text-sm leading-relaxed">{item.description}</p>}
+                    {item.deletedAt && <p className="text-accent-clay mt-2 text-[10px] font-semibold tracking-[0.2em] uppercase">Archived</p>}
                 </div>
-            </form>
-
-            <div className="space-y-4">
-                {filteredAccomplishments.map((accomplishment, i) => {
-                    const goal = goalMap.get(accomplishment.goalId);
-
-                    return (
-                        <div key={accomplishment.id} className={cn(accomplishment.deletedAt && "opacity-50", "group/accomplishment relative rounded-md border p-2")}>
-                            <p className="font-medium">
-                                <span className="text-muted-foreground">{(i + 1).toString().padStart(2, "0")}. </span>
-                                {accomplishment.title}
-                            </p>
-
-                            <p className="text-muted-foreground text-xs">Goal: {goal?.title || "Unknown goal"}</p>
-
-                            <span className="text-muted-foreground text-xs">- {accomplishment.description || "No description"}</span>
-
-                            <div className={cn(accomplishment.deletedAt ? "hidden" : "bg-background/10 absolute top-0 -right-10 flex h-full flex-col items-center justify-between")}>
-                                <Button onClick={() => selectAccomplishmentToEdit(accomplishment)} variant="ghost" size="icon-xs">
-                                    <Edit2 className="size-4" />
+                {!item.deletedAt && (
+                    <div className="flex shrink-0 gap-0.5 opacity-40 transition-opacity group-hover:opacity-100">
+                        <Button variant="ghost" size="icon-xs" onClick={() => selectAccomplishmentToEdit(item)} aria-label="Edit milestone" className="text-paper-muted hover:bg-paper/10 hover:text-paper">
+                            <Edit2 className="size-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="icon-xs" onClick={() => setAccomplishmentToDelete(item)} aria-label="Archive milestone" className="text-paper-muted hover:bg-accent-clay/10 hover:text-accent-clay">
+                            <Trash2 className="size-3.5" />
+                        </Button>
+                    </div>
+                )}
+            </li>
+        );
+    }
+    return (
+        <>
+            <PageLayout
+                intro={
+                    <PageIntro
+                        number="03"
+                        eyebrow="Proof of movement"
+                        title={
+                            <>
+                                Small wins, <br /> quietly collected.
+                            </>
+                        }
+                        description="Every step forward deserves to be seen. Attach each milestone to a goal and watch the distance you have travelled."
+                        aside={
+                            <div className="flex flex-col items-start gap-2 lg:items-end">
+                                <span className="font-britney-light text-paper-muted text-6xl leading-none">
+                                    {ownAccomplishments
+                                        .filter((item) => !item.deletedAt)
+                                        .length.toString()
+                                        .padStart(2, "0")}
+                                </span>
+                                <span className="editorial-kicker text-paper-muted">Moments noted</span>
+                            </div>
+                        }
+                    />
+                }
+                form={
+                    <>
+                        <div className="mb-7 flex items-start justify-between gap-4">
+                            <div>
+                                <p className="editorial-kicker">A moment worth marking</p> <h2 className="font-britney-bold mt-2 text-3xl tracking-tight">{accomplishmentToUpdate ? "Edit this milestone" : "Log a milestone"}</h2>
+                            </div>
+                            <Sparkles className="text-accent-clay size-6 shrink-0" strokeWidth={1.5} />
+                        </div>
+                        <form onSubmit={submitAccomplishment} className="space-y-5">
+                            <div>
+                                <label className="field-label" htmlFor="accomplishment-goal">
+                                    Part of which goal?
+                                </label>
+                                <Select
+                                    value={payload.goalId}
+                                    items={ownGoals.map(({ id, title }) => ({ label: title, value: id }))}
+                                    onValueChange={(value) => typeof value === "string" && setPayload((current) => ({ ...current, goalId: value }))}
+                                >
+                                    <SelectTrigger id="accomplishment-goal" className="field h-auto! w-full py-3!">
+                                        <SelectValue placeholder="Choose a goal..." />
+                                    </SelectTrigger>
+                                    <SelectContent alignItemWithTrigger={false} className="bg-ink">
+                                        <SelectGroup>
+                                            {ownGoals.map((goal, index) => (
+                                                <SelectItem key={goal.id} value={goal.id}>
+                                                    <span className="text-paper-muted">{(index + 1).toString().padStart(2, "0")}.</span> {goal.title}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div>
+                                <label className="field-label" htmlFor="accomplishment-title">
+                                    What happened?
+                                </label>
+                                <Input
+                                    value={payload.title}
+                                    id="accomplishment-title"
+                                    placeholder="A step I am proud of..."
+                                    className="field font-britney text-lg"
+                                    onChange={(e) => setPayload((current) => ({ ...current, title: e.target.value }))}
+                                />
+                            </div>
+                            <div>
+                                <label className="field-label" htmlFor="accomplishment-description">
+                                    A few more words <span className="text-paper-muted tracking-normal normal-case">(optional)</span>
+                                </label>
+                                <Textarea
+                                    value={payload.description}
+                                    id="accomplishment-description"
+                                    className="field min-h-28 leading-relaxed"
+                                    placeholder="How did it feel? What changed?"
+                                    onChange={(e) => setPayload((current) => ({ ...current, description: e.target.value }))}
+                                />
+                            </div>
+                            <div className="flex flex-wrap items-center gap-3 pt-1">
+                                <Button type="submit" disabled={!payload.title.trim() || !payload.goalId || !currentUser} variant={"outline"} className="rounded-full px-5">
+                                    {accomplishmentToUpdate ? "Save changes" : "Mark it down"} {!accomplishmentToUpdate && <Plus className="size-4" />}
                                 </Button>
-
-                                <Button onClick={() => setAccomplishmentToDelete(accomplishment)} variant="ghost" size="icon-xs">
-                                    <Trash2 className="text-destructive size-4" />
+                                {accomplishmentToUpdate && (
+                                    <Button type="button" variant="ghost" onClick={resetFields} className="rounded-full px-5">
+                                        Cancel
+                                    </Button>
+                                )}
+                            </div>
+                        </form>
+                    </>
+                }
+                list={
+                    <>
+                        <div className="mb-5 flex flex-wrap items-center justify-between gap-4 px-1">
+                            <h2 className="font-britney-bold text-2xl">Along the way</h2>
+                            <div className="flex items-center gap-4">
+                                <div className="flex items-center gap-2">
+                                    <Checkbox id="show-deleted" checked={showDeleted} onCheckedChange={(checked) => setShowDeleted(checked === true)} />
+                                    <Label htmlFor="show-deleted" className="text-paper-muted!">
+                                        Show archived
+                                    </Label>
+                                </div>
+                                <Button variant="ghost" size="sm" onClick={deleteAccomplishments} disabled={!ownAccomplishments.some((item) => !item.deletedAt)} className="text-paper-muted hover:bg-paper/10 hover:text-paper">
+                                    Archive all
                                 </Button>
                             </div>
-
-                            {accomplishment.deletedAt && <div className="bg-background/10 text-destructive absolute top-0 left-0 flex size-full items-center justify-center rounded-md font-bold backdrop-blur-xs">Deleted</div>}
                         </div>
-                    );
-                })}
-            </div>
-
+                        {!filteredAccomplishments.length ? (
+                            <div className="border-paper/20 bg-ink/35 rounded-[28px] border border-dashed p-6 backdrop-blur-md">
+                                <EmptyState icon={<Sparkles className="size-6" />} title="The first step is still ahead" description="Set a goal, then record the smallest sign of progress. It all counts." />
+                            </div>
+                        ) : (
+                            <div className="space-y-5">
+                                {groups.map(({ goal, items }, groupIndex) => (
+                                    <div key={goal.id} className="panel-soft animate-rise p-6 sm:p-7" style={{ animationDelay: `${groupIndex * 60}ms` }}>
+                                        <div className="border-paper/10 mb-1 flex items-center justify-between gap-4 border-b pb-4">
+                                            <div className="min-w-0">
+                                                <p className="text-accent-clay text-[10px] font-semibold tracking-[0.22em] uppercase">Toward</p>
+                                                <h3 className="font-britney-bold mt-1.5 truncate text-xl tracking-tight sm:text-2xl">{goal.title}</h3>
+                                            </div>
+                                            <span className="font-britney-light text-paper-muted shrink-0 text-3xl">{items.length.toString().padStart(2, "0")}</span>
+                                        </div>
+                                        <ul>{items.map((item, index) => renderItem(item, index))}</ul>
+                                    </div>
+                                ))}
+                                {ungrouped.length > 0 && (
+                                    <div className="panel-soft animate-rise p-6 sm:p-7">
+                                        <div className="border-paper/10 mb-1 border-b pb-4">
+                                            <p className="text-accent-clay text-[10px] font-semibold tracking-[0.22em] uppercase">Without a goal</p>
+                                            <h3 className="font-britney-bold mt-1.5 text-xl tracking-tight sm:text-2xl">Elsewhere</h3>
+                                        </div>
+                                        <ul>{ungrouped.map((item, index) => renderItem(item, index))}</ul>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </>
+                }
+            />
             {accomplishmentToDelete && (
-                <AlertDialog open={!!accomplishmentToDelete} onOpenChange={(open) => !open && setAccomplishmentToDelete(null)}>
-                    <AlertDialogContent size="sm">
+                <AlertDialog open onOpenChange={(open) => !open && setAccomplishmentToDelete(null)}>
+                    <AlertDialogContent size="sm" className="bg-ink!">
                         <AlertDialogHeader>
-                            <AlertDialogMedia className="bg-destructive/10 text-destructive">
+                            <AlertDialogMedia className="bg-accent-clay/10 text-accent-clay">
                                 <Trash2 />
                             </AlertDialogMedia>
-                            <AlertDialogTitle>Delete accomplishment?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                                This will mark your accomplishment &apos;<span className="font-bold">{accomplishmentToDelete.title}</span>&apos; as deleted.
-                            </AlertDialogDescription>
+                            <AlertDialogTitle className="font-britney-bold text-2xl">Archive this milestone?</AlertDialogTitle>
+                            <AlertDialogDescription className="text-paper-muted">&apos;{accomplishmentToDelete.title}&apos; will move out of view. Turn on &ldquo;Show archived&rdquo; to find it again.</AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogCancel>Keep it</AlertDialogCancel>
                             <AlertDialogAction variant="destructive" onClick={deleteAccomplishment}>
-                                Continue
+                                Archive
                             </AlertDialogAction>
                         </AlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>
             )}
-        </div>
+        </>
     );
 }
