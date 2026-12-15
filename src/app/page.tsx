@@ -29,27 +29,27 @@ export default function Home() {
 
     return (
         <div className="page animate-rise">
-            <section className="animate-enter grid gap-12 lg:min-h-[52vh] lg:grid-cols-[1.4fr_0.6fr] lg:items-center">
+            <section className="animate-enter grid gap-10 lg:min-h-[52vh] lg:grid-cols-[1.4fr_0.6fr] lg:items-center lg:gap-12">
                 <div>
-                    <div className="mb-8 flex items-center gap-4">
+                    <div className="mb-6 flex items-center gap-4 sm:mb-8">
                         <span className="font-britney text-accent-clay text-sm font-black">✦</span> <span className="editorial-kicker text-paper-muted">{currentUser?.name ? `A journal for ${currentUser.name}` : "A private journal"}</span>
                     </div>
-                    <h1 className="font-britney text-[clamp(3.5rem,10vw,9rem)] leading-[0.86] font-black tracking-[-0.045em] text-balance">
+                    <h1 className="font-britney text-[clamp(3rem,14vw,9rem)] leading-[0.86] font-black tracking-[-0.045em] text-balance">
                         Keep what <br /> <span>matters.</span>
                     </h1>
-                    <p className="text-paper-muted mt-8 max-w-lg text-base leading-relaxed font-light sm:text-lg">
+                    <p className="text-paper-muted mt-6 max-w-lg text-base leading-relaxed font-light sm:mt-8 sm:text-lg">
                         A small, private space for the things you want to remember — the goals you are chasing, the steps you have taken, and the words in between.
                     </p>
-                    <Link href="/entry" className="bg-ink/50 group mt-10 inline-flex items-center gap-3 rounded-full border px-6 py-3 text-sm font-semibold transition-all hover:shadow-lg">
+                    <Link href="/entry" className="bg-ink/50 group mt-8 inline-flex min-h-11 items-center gap-3 rounded-full border px-6 py-3 text-sm font-semibold transition-all hover:shadow-lg active:scale-[0.99] sm:mt-10">
                         Write something <ArrowUpRight className="group-hover:text-paper text-paper-muted size-4 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
                     </Link>
                 </div>
                 <div className="animate-enter-delayed lg:justify-self-end">
-                    <div className="bg-ink/45 border-paper/15 relative w-full max-w-sm rounded-[32px] border p-8 backdrop-blur-xl">
-                        <span aria-hidden className="font-britney-black absolute -top-9 -left-4 text-[10rem] leading-none font-black select-none">
+                    <div className="bg-ink/45 border-paper/15 relative w-full max-w-sm rounded-[28px] border p-6 backdrop-blur-xl sm:rounded-[32px] sm:p-8">
+                        <span aria-hidden className="font-britney-black absolute -top-7 -left-2 text-[7rem] leading-none font-black select-none sm:-top-9 sm:-left-4 sm:text-[10rem]">
                             “
                         </span>
-                        <p className="font-britney-medium relative text-3xl leading-snug">The days will pass either way. At least leave a trace.</p>
+                        <p className="font-britney-medium relative text-2xl leading-snug sm:text-3xl">The days will pass either way. At least leave a trace.</p>
                         <div className="border-paper/10 mt-8 flex items-center gap-3 border-t pt-5">
                             <span className="h-px flex-1 bg-paper/15" /> <span className="text-paper-muted text-[10px] font-medium tracking-[0.2em] uppercase">Today&apos;s reminder</span>
                         </div>
@@ -57,10 +57,10 @@ export default function Home() {
                 </div>
             </section>
 
-            <section className="mt-24 lg:mt-32">
-                <div className="mb-6 flex items-end justify-between gap-4 px-1">
+            <section className="mt-16 sm:mt-24 lg:mt-32">
+                <div className="mb-5 flex items-end justify-between gap-4 px-1 sm:mb-6">
                     <div>
-                        <p className="editorial-kicker text-paper-muted">The three rooms</p> <h2 className="font-britney-bold mt-2 text-3xl tracking-tight sm:text-4xl">Find your way in</h2>
+                        <p className="editorial-kicker text-paper-muted">The three rooms</p> <h2 className="font-britney-bold mt-2 text-2xl tracking-tight sm:text-4xl">Find your way in</h2>
                     </div>
                     <span className="hidden text-xs sm:block">Choose where to begin</span>
                 </div>
@@ -70,7 +70,7 @@ export default function Home() {
                             key={section.href}
                             href={section.href}
                             style={{ animationDelay: `${index * 80}ms` }}
-                            className="group animate-rise bg-ink/75 hover:bg-ink/90 border-paper/12 hover:border-paper/30 relative flex min-h-64 flex-col justify-between overflow-hidden rounded-[26px] border p-7 backdrop-blur-md transition-all duration-300 hover:-translate-y-1"
+                            className="group animate-rise bg-ink/75 hover:bg-ink/90 border-paper/12 hover:border-paper/30 relative flex min-h-52 flex-col justify-between overflow-hidden rounded-[24px] border p-6 backdrop-blur-md transition-all duration-300 active:scale-[0.995] sm:min-h-64 sm:rounded-[26px] sm:p-7 sm:hover:-translate-y-1"
                         >
                             <div className="flex items-start justify-between">
                                 <span className="font-britney-black text-accent-clay text-xl">{section.number}</span> <section.icon className="group-hover:text-accent-clay text-paper-muted size-5 transition-colors" strokeWidth={1.6} />
@@ -87,8 +87,8 @@ export default function Home() {
                     ))}
                 </div>
             </section>
-            <section className="mt-20 grid gap-4 md:grid-cols-[1.2fr_0.8fr]">
-                <div className="bg-ink/50 border-paper/12 rounded-[26px] border p-7 backdrop-blur-md sm:p-9">
+            <section className="mt-14 grid gap-4 sm:mt-20 md:grid-cols-[1.2fr_0.8fr]">
+                <div className="bg-ink/50 border-paper/12 rounded-[24px] border p-5 backdrop-blur-md sm:rounded-[26px] sm:p-9">
                     <div className="mb-6 flex items-baseline justify-between gap-4">
                         <h2 className="font-britney-bold text-2xl tracking-tight sm:text-3xl">Recently written</h2>
                         <Link href="/entry" className="hover:text-paper text-paper-muted text-xs font-semibold tracking-wide transition-colors">
@@ -101,7 +101,7 @@ export default function Home() {
                         <ul className="space-y-4">
                             {ownEntries.slice(0, 3).map((entry) => (
                                 <li key={entry.id} className="border-paper/10 flex items-center gap-4 border-t pt-4 first:border-0 first:pt-0">
-                                    <span className="text-paper-muted w-24 shrink-0 text-[10px] tracking-[0.14em] uppercase">{format(new Date(entry.createdAt), "MMM d, yyyy")}</span>
+                                    <span className="text-paper-muted w-20 shrink-0 text-[10px] tracking-[0.14em] uppercase sm:w-24">{format(new Date(entry.createdAt), "MMM d, yyyy")}</span>
                                     <span className="min-w-0 flex-1 truncate text-sm">{entry.title || "Untitled entry"}</span> <ArrowUpRight className="text-paper-muted size-3.5 shrink-0" />
                                 </li>
                             ))}
@@ -110,7 +110,7 @@ export default function Home() {
                         <EmptyState className="py-8!" icon={<BookOpenText className="size-5" />} title="No pages yet" description="Your first entry is one sentence away." />
                     )}
                 </div>
-                <div className="bg-ink/50 border-paper/12 rounded-[26px] border p-7 backdrop-blur-md sm:p-9">
+                <div className="bg-ink/50 border-paper/12 rounded-[24px] border p-5 backdrop-blur-md sm:rounded-[26px] sm:p-9">
                     <div className="mb-6 flex items-baseline justify-between gap-4">
                         <h2 className="font-britney-bold text-2xl tracking-tight sm:text-3xl">Right now</h2>
                         <Link href="/goal" className="hover:text-paper text-paper-muted text-xs font-semibold tracking-wide transition-colors">

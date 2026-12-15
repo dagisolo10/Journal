@@ -5,7 +5,9 @@ import { cn } from "cn";
 import { Image as ImageIcon } from "lucide-react";
 import { createContext, Dispatch, PropsWithChildren, SetStateAction, useContext, useEffect, useRef, useState } from "react";
 
-const options = Array.from({ length: 8 }, (_, i) => {
+const BACKGROUND_COUNT = 9;
+
+const options = Array.from({ length: BACKGROUND_COUNT }, (_, i) => {
     const value = String(i + 1);
     return { value, label: value };
 });
@@ -101,13 +103,13 @@ export function BackgroundSwitcher() {
                 aria-expanded={show}
                 aria-label={show ? "Hide background switcher" : "Show background switcher"}
                 onClick={() => setShow((current) => !current)}
-                className="border-paper/15 bg-ink/60 hover:bg-paper/10 flex size-9 items-center justify-center rounded-full border transition-colors"
+                className="border-paper/15 bg-ink/60 hover:bg-paper/10 flex size-10 items-center justify-center rounded-full border transition-colors active:scale-[0.98]"
             >
-                <ImageIcon className="size-3.5" />
+                <ImageIcon className="size-4" />
             </button>
 
             {show && (
-                <div ref={switcherRef} className="border-paper/15 bg-ink/95 absolute top-full right-0 z-50 mt-2 w-64 rounded-2xl border p-3 shadow-xl backdrop-blur-xl">
+                <div ref={switcherRef} className="border-paper/15 bg-ink/95 absolute top-full right-0 z-50 mt-2 w-[min(16rem,calc(100vw-2rem))] rounded-2xl border p-3 shadow-xl backdrop-blur-xl">
                     <p className="text-paper-muted mb-2 px-1 text-[10px] font-semibold tracking-[0.2em] uppercase">Atmosphere</p>
                     <Select
                         value={image}

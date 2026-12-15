@@ -124,7 +124,7 @@ export default function GoalPage() {
                             </div>
                             <Flag className="text-accent-clay size-6 shrink-0" strokeWidth={1.5} />
                         </div>
-                        <form onSubmit={submitGoal} className="space-y-5">
+                        <form onSubmit={submitGoal} className="space-y-4 sm:space-y-5">
                             function function function function{" "}
                             <div>
                                 <label className="field-label" htmlFor="goal-title">
@@ -159,11 +159,11 @@ export default function GoalPage() {
                 }
                 list={
                     <>
-                        <div className="mb-5 flex flex-wrap items-center justify-between gap-4 px-1">
+                        <div className="mb-5 flex flex-col gap-3 px-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
                             <div className="flex items-baseline gap-3">
                                 <h2 className="font-britney-bold text-2xl">The path ahead</h2> <span className="text-paper-muted text-xs">{filteredGoals.length} shown</span>
                             </div>
-                            <div className="flex items-center gap-4">
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                                 <div className="flex items-center gap-2">
                                     <Checkbox id="show-deleted" checked={showDeleted} onCheckedChange={(checked) => setShowDeleted(checked === true)} />
                                     <Label htmlFor="show-deleted" className="text-paper-muted!">
@@ -209,7 +209,7 @@ export default function GoalPage() {
                                                 </button>
                                                 <div className="min-w-0">
                                                     <p className="text-accent-clay text-[10px] font-semibold tracking-[0.22em] uppercase">{String(index + 1).padStart(2, "0")} · Intention</p>
-                                                    <h3 className={cn("font-britney-bold mt-3 text-2xl leading-tight tracking-tight sm:text-3xl", goal.accomplishedAt && "text-paper-muted line-through")}>{goal.title}</h3>
+                                                    <h3 className={cn("font-britney-bold mt-3 text-2xl leading-tight tracking-tight wrap-break-word sm:text-3xl", goal.accomplishedAt && "text-paper-muted line-through")}>{goal.title}</h3>
                                                 </div>
                                             </div>
                                             {!goal.deletedAt && (

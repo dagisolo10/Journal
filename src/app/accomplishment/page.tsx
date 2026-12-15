@@ -90,7 +90,7 @@ export default function AccomplishmentPage() {
                     <Sparkles className="size-3.5" strokeWidth={1.7} />
                 </span>
                 <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-4">
                         <p className="font-britney-bold text-lg leading-snug sm:text-xl">{item.title}</p>
                         <span className="text-paper-muted shrink-0 text-[10px] tracking-[0.12em] uppercase">{format(new Date(item.createdAt), "MMM d, yyyy")}</span>
                     </div>
@@ -98,7 +98,7 @@ export default function AccomplishmentPage() {
                     {item.deletedAt && <p className="text-accent-clay mt-2 text-[10px] font-semibold tracking-[0.2em] uppercase">Archived</p>}
                 </div>
                 {!item.deletedAt && (
-                    <div className="flex shrink-0 gap-0.5 opacity-40 transition-opacity group-hover:opacity-100">
+                    <div className="flex shrink-0 gap-0.5 opacity-100 transition-opacity sm:opacity-40 sm:group-hover:opacity-100">
                         <Button variant="ghost" size="icon-xs" onClick={() => selectAccomplishmentToEdit(item)} aria-label="Edit milestone" className="text-paper-muted hover:bg-paper/10 hover:text-paper">
                             <Edit2 className="size-3.5" />
                         </Button>
@@ -144,7 +144,7 @@ export default function AccomplishmentPage() {
                             </div>
                             <Sparkles className="text-accent-clay size-6 shrink-0" strokeWidth={1.5} />
                         </div>
-                        <form onSubmit={submitAccomplishment} className="space-y-5">
+                        <form onSubmit={submitAccomplishment} className="space-y-4 sm:space-y-5">
                             <div>
                                 <label className="field-label" htmlFor="accomplishment-goal">
                                     Part of which goal?
@@ -207,9 +207,12 @@ export default function AccomplishmentPage() {
                 }
                 list={
                     <>
-                        <div className="mb-5 flex flex-wrap items-center justify-between gap-4 px-1">
-                            <h2 className="font-britney-bold text-2xl">Along the way</h2>
-                            <div className="flex items-center gap-4">
+                        <div className="mb-5 flex flex-col gap-3 px-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
+                            <div className="flex items-baseline gap-3">
+                                <h2 className="font-britney-bold text-2xl">Along the way</h2>
+                                <span className="text-paper-muted text-xs">{filteredAccomplishments.length} shown</span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                                 <div className="flex items-center gap-2">
                                     <Checkbox id="show-deleted" checked={showDeleted} onCheckedChange={(checked) => setShowDeleted(checked === true)} />
                                     <Label htmlFor="show-deleted" className="text-paper-muted!">
@@ -231,10 +234,10 @@ export default function AccomplishmentPage() {
                             <div className="space-y-5">
                                 {groups.map(({ goal, items }, groupIndex) => (
                                     <div key={goal.id} className="panel-soft animate-rise p-6 sm:p-7" style={{ animationDelay: `${groupIndex * 60}ms` }}>
-                                        <div className="border-paper/10 mb-1 flex items-center justify-between gap-4 border-b pb-4">
+                                        <div className="border-paper/10 mb-1 flex items-start justify-between gap-4 border-b pb-4">
                                             <div className="min-w-0">
                                                 <p className="text-accent-clay text-[10px] font-semibold tracking-[0.22em] uppercase">Toward</p>
-                                                <h3 className="font-britney-bold mt-1.5 truncate text-xl tracking-tight sm:text-2xl">{goal.title}</h3>
+                                                <h3 className="font-britney-bold mt-1.5 text-xl tracking-tight sm:text-2xl">{goal.title}</h3>
                                             </div>
                                             <span className="font-britney-light text-paper-muted shrink-0 text-3xl">{items.length.toString().padStart(2, "0")}</span>
                                         </div>

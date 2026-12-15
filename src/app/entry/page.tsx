@@ -107,7 +107,7 @@ export default function EntryPage() {
                             </div>
                             <Quote className="text-accent-clay size-6 shrink-0" strokeWidth={1.5} />
                         </div>
-                        <form onSubmit={submitEntry} className="space-y-5">
+                        <form onSubmit={submitEntry} className="space-y-4 sm:space-y-5">
                             <div>
                                 <label className="field-label" htmlFor="entry-title">
                                     Title — if you like
@@ -142,11 +142,11 @@ export default function EntryPage() {
                 }
                 list={
                     <>
-                        <div className="mb-5 flex flex-wrap items-center justify-between gap-4 px-1">
+                        <div className="mb-5 flex flex-col gap-3 px-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
                             <div className="flex items-baseline gap-3">
                                 <h2 className="font-britney-bold text-2xl">Your pages</h2> <span className="text-paper-muted text-xs">{filteredEntries.length} shown</span>
                             </div>
-                            <div className="flex items-center gap-4">
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                                 <div className="flex items-center gap-2">
                                     <Checkbox id="show-deleted" checked={showDeleted} onCheckedChange={(checked) => setShowDeleted(checked === true)} />
                                     <Label htmlFor="show-deleted" className="text-paper-muted!">
@@ -172,12 +172,17 @@ export default function EntryPage() {
                                         style={{ animationDelay: `${Math.min(index, 6) * 45}ms` }}
                                         className={cn(entry.deletedAt && "opacity-45", "group animate-rise bg-ink/75 border-paper/12 hover:border-paper/25 rounded-[24px] border p-6 shadow-lg backdrop-blur-md transition-all sm:p-8")}
                                     >
-                                        <div className="flex items-start justify-between gap-4">
+                                        <div className="flex items-start justify-between gap-3 sm:gap-4">
                                             <div className="min-w-0">
                                                 <p className="text-accent-clay text-[10px] font-semibold tracking-[0.22em] uppercase">
-                                                    {format(new Date(entry.createdAt), "MMMM d, yyyy")} · {format(new Date(entry.createdAt), "h:mm a")}
+                                                    <span className="sm:hidden">
+                                                        {format(new Date(entry.createdAt), "MMM d, yyyy")} · {format(new Date(entry.createdAt), "h:mm a")}
+                                                    </span>
+                                                    <span className="hidden sm:inline">
+                                                        {format(new Date(entry.createdAt), "MMMM d, yyyy")} · {format(new Date(entry.createdAt), "h:mm a")}
+                                                    </span>
                                                 </p>
-                                                <h3 className="font-britney-bold mt-3 text-2xl leading-tight tracking-tight sm:text-3xl">{entry.title || "Untitled entry"}</h3>
+                                                <h3 className="font-britney-bold mt-3 text-2xl leading-tight tracking-tight wrap-break-word sm:text-3xl">{entry.title || "Untitled entry"}</h3>
                                             </div>
                                             <div className="flex shrink-0 items-center gap-1">
                                                 {!entry.deletedAt && (
