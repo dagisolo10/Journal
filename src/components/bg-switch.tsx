@@ -75,7 +75,7 @@ export function BackgroundSwitcher() {
                 aria-expanded={show}
                 aria-label={show ? "Hide background switcher" : "Show background switcher"}
                 onClick={() => setShow((current) => !current)}
-                className="border-ink/10 bg-ink flex size-8 items-center justify-center rounded-full border transition-colors hover:bg-white/10"
+                className="border-ink/10 bg-ink flex size-8 items-center justify-center rounded-full border transition-colors hover:bg-paper/10"
             >
                 <ImageIcon className="size-3.5" />
             </button>
@@ -84,7 +84,7 @@ export function BackgroundSwitcher() {
                 <div ref={switcherRef} className="border-ink/10 bg-ink/95 absolute top-full right-0 z-50 mt-2 w-52 rounded-2xl border p-3 shadow-xl backdrop-blur-xl">
                     <p className="text-paper-muted mb-2 px-1 text-[10px] font-semibold tracking-[0.2em] uppercase">Atmosphere</p>
                     <Select value={image} items={options} onValueChange={(value) => setImage(value as BackgroundImage)}>
-                        <SelectTrigger className="border-paper/15 w-full bg-white/5">
+                        <SelectTrigger className="border-paper/15 w-full bg-paper/5">
                             <SelectValue placeholder="Select a background..." />
                         </SelectTrigger>
 

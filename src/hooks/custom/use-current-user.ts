@@ -1,33 +1,61 @@
 "use client";
 
 import { dexie } from "@/lib/dexie/dexie";
-import { SEED_USERS, seedUsersIfMissing } from "@/lib/dexie/seed";
+import { User } from "@/types/models";
 import { useLiveQuery } from "dexie-react-hooks";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-const STORAGE_KEY = "journal:active-user";
+const USER_ID = "journal-user";
+const DEFAULT_USER: User = { id: USER_ID, name: "You" };
+const MIGRATION_KEY = "journal:single-user-migrated-v1";
 
-const SEEDED_USERS = SEED_USERS;
+let ensuring: Promise<void> | null = null;
+
+async function ensureUser() {
+    if (ensuring) return ensuring;
+
+    ensuring = (async () => {
+        const existing = await dexie.user.get(USER_ID);
+
+        if (!existing) {
+            const legacy = (await dexie.user.toArray())[0];
+            await dexie.user.put({ id: USER_ID, name: legacy?.name?.trim() || DEFAULT_USER.name });
+        }
+
+        if (typeof window === "undefined" || window.localStorage.getItem(MIGRATION_KEY)) return;
+
+        const legacyIds = (await dexie.user.toArray()).filter((user) => user.id !== USER_ID).map((user) => user.id);
+
+        if (legacyIds.length) {
+            await dexie.transaction("rw", [dexie.goal, dexie.entry, dexie.accomplishment, dexie.user], async () => {
+                await Promise.all([
+                    dexie.goal.where("userId").anyOf(legacyIds).modify({ userId: USER_ID }),
+                    dexie.entry.where("userId").anyOf(legacyIds).modify({ userId: USER_ID }),
+                    dexie.accomplishment.where("userId").anyOf(legacyIds).modify({ userId: USER_ID }),
+                    dexie.user.where("id").anyOf(legacyIds).delete(),
+                ]);
+            });
+        }
+        window.localStorage.setItem(MIGRATION_KEY, "1");
+    })().finally(() => {
+        // keep resolved promise to avoid repeated work; allow future calls to no-op
+    });
+    return ensuring;
+}
 
 export function useCurrentUser() {
-    const users = useLiveQuery(() => dexie.user.toArray());
-    const [activeId, setActiveId] = useState<string | null>(null);
+    const [ready, setReady] = useState(false);
+    const user = useLiveQuery(() => dexie.user.get(USER_ID));
 
-    useEffect(() => {
-        const stored = window.localStorage.getItem(STORAGE_KEY);
-        if (stored) queueMicrotask(() => setActiveId(stored));
+    useEffect(() => void ensureUser().then(() => setReady(true)), []);
+
+    const updateName = useCallback(async (name: string) => {
+        const trimmed = name.trim();
+
+        if (!trimmed) return;
+
+        await dexie.user.put({ id: USER_ID, name: trimmed });
     }, []);
 
-    useEffect(() => void seedUsersIfMissing(), []);
-
-    const availableUsers = useMemo(() => SEEDED_USERS.map((seed) => users?.find((user) => user.id === seed.id) || seed), [users]);
-
-    const currentUser = useMemo(() => availableUsers.find((user) => user.id === activeId) || availableUsers[0], [activeId, availableUsers]);
-
-    const selectUser = useCallback((id: string) => {
-        setActiveId(id);
-        window.localStorage.setItem(STORAGE_KEY, id);
-    }, []);
-
-    return { users: availableUsers, currentUser, selectUser };
+    return { currentUser: user ?? (ready ? DEFAULT_USER : undefined), updateName };
 }

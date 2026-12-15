@@ -1,5 +1,6 @@
 "use client";
 import EmptyState from "@/components/empty-state";
+import { CardListSkeleton } from "@/components/loading-skeletons";
 import PageIntro from "@/components/page-intro";
 import PageLayout from "@/components/page-layout";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -27,6 +28,7 @@ export default function GoalPage() {
     const [goalPayload, setGoalPayload] = useState<GoalPayload>(DEFAULT_GOAL);
 
     const goals = useLiveQuery(() => dexie.goal.toArray());
+    const isLoading = goals === undefined;
 
     const ownGoals = (goals || []).filter((goal) => goal.userId === currentUser?.id).sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
 
@@ -198,7 +200,7 @@ export default function GoalPage() {
                                                     aria-label={goal.accomplishedAt ? "Mark as not accomplished" : "Mark as accomplished"}
                                                     className={cn(
                                                         "mt-1 flex size-5 shrink-0 items-center justify-center rounded-full border transition-all",
-                                                        goal.accomplishedAt ? "border-accent-forest bg-accent-forest" : "border-paper/30 hover:border-white/60",
+                                                        goal.accomplishedAt ? "border-accent-forest bg-accent-forest" : "border-paper/30 hover:border-paper/60",
                                                     )}
                                                 >
                                                     {goal.accomplishedAt && <Check className="size-3" strokeWidth={3} />}

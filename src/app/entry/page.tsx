@@ -1,5 +1,6 @@
 "use client";
 import EmptyState from "@/components/empty-state";
+import { EntryListSkeleton } from "@/components/loading-skeletons";
 import PageIntro from "@/components/page-intro";
 import PageLayout from "@/components/page-layout";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -32,6 +33,7 @@ export default function EntryPage() {
     const [entryToDelete, setEntryToDelete] = useState<Entry | null>(null);
 
     const entries = useLiveQuery(() => dexie.entry.toArray());
+    const isLoading = entries === undefined;
     const ownEntries = (entries || []).filter((entry) => entry.userId === currentUser?.id).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
     const filteredEntries = ownEntries.filter(({ deletedAt }) => (showDeleted ? true : !deletedAt));
@@ -156,7 +158,9 @@ export default function EntryPage() {
                                 </Button>
                             </div>
                         </div>
-                        {!filteredEntries.length ? (
+                        {isLoading ? (
+                            <EntryListSkeleton />
+                        ) : !filteredEntries.length ? (
                             <div className="border-paper/20 bg-ink/35 rounded-[28px] border border-dashed p-6 backdrop-blur-md">
                                 <EmptyState icon={<BookOpenText className="size-6" />} title="A blank page, waiting" description="Write the first thought that comes to mind. It does not need to be important to be worth keeping." />
                             </div>

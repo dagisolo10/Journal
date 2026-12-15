@@ -4,7 +4,6 @@ import AppShell from "@/components/app-shell";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { britney, plusJakarta } from "@/constants/fonts";
 import TanStackQueryClientProvider from "@/providers/query-provider";
-import SeedProvider from "@/providers/seed-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
 import { cn } from "cn";
 import type { Metadata } from "next";
@@ -17,9 +16,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <ThemeProvider>
                     <TanStackQueryClientProvider>
                         <TooltipProvider>
-                            <SeedProvider>
-                                <AppShell>{children}</AppShell>
-                            </SeedProvider>
+                            <AppShell>{children}</AppShell>
                         </TooltipProvider>
                     </TanStackQueryClientProvider>
                 </ThemeProvider>

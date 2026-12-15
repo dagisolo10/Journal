@@ -1,5 +1,6 @@
 "use client";
 import EmptyState from "@/components/empty-state";
+import { HomeListSkeleton } from "@/components/loading-skeletons";
 import { useCurrentUser } from "@/hooks/custom/use-current-user";
 import { dexie } from "@/lib/dexie/dexie";
 import { cn } from "cn";
@@ -12,8 +13,8 @@ export default function Home() {
 
     const entries = useLiveQuery(() => dexie.entry.toArray());
     const goals = useLiveQuery(() => dexie.goal.toArray());
-
     const accomplishments = useLiveQuery(() => dexie.accomplishment.toArray());
+    const isLoading = entries === undefined || goals === undefined || accomplishments === undefined;
     const ownEntries = (entries || []).filter((entry) => entry.userId === currentUser?.id && !entry.deletedAt).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
     const ownGoals = (goals || []).filter((goal) => goal.userId === currentUser?.id && !goal.deletedAt);
@@ -31,7 +32,7 @@ export default function Home() {
             <section className="animate-enter grid gap-12 lg:min-h-[52vh] lg:grid-cols-[1.4fr_0.6fr] lg:items-center">
                 <div>
                     <div className="mb-8 flex items-center gap-4">
-                        <span className="font-britney text-accent-clay text-sm font-black">✦</span> <span className="editorial-kicker text-paper-muted">A journal for {currentUser?.name || "two"}</span>
+                        <span className="font-britney text-accent-clay text-sm font-black">✦</span> <span className="editorial-kicker text-paper-muted">{currentUser?.name ? `A journal for ${currentUser.name}` : "A private journal"}</span>
                     </div>
                     <h1 className="font-britney text-[clamp(3.5rem,10vw,9rem)] leading-[0.86] font-black tracking-[-0.045em] text-balance">
                         Keep what <br /> <span>matters.</span>
@@ -50,7 +51,7 @@ export default function Home() {
                         </span>
                         <p className="font-britney-medium relative text-3xl leading-snug">The days will pass either way. At least leave a trace.</p>
                         <div className="border-paper/10 mt-8 flex items-center gap-3 border-t pt-5">
-                            <span className="h-px flex-1 bg-white/15" /> <span className="text-paper-muted text-[10px] font-medium tracking-[0.2em] uppercase">Today&apos;s reminder</span>
+                            <span className="h-px flex-1 bg-paper/15" /> <span className="text-paper-muted text-[10px] font-medium tracking-[0.2em] uppercase">Today&apos;s reminder</span>
                         </div>
                     </div>
                 </div>
@@ -94,7 +95,9 @@ export default function Home() {
                             All entries →
                         </Link>
                     </div>
-                    {ownEntries.length ? (
+                    {isLoading ? (
+                        <HomeListSkeleton rows={3} />
+                    ) : ownEntries.length ? (
                         <ul className="space-y-4">
                             {ownEntries.slice(0, 3).map((entry) => (
                                 <li key={entry.id} className="border-paper/10 flex items-center gap-4 border-t pt-4 first:border-0 first:pt-0">
@@ -114,7 +117,9 @@ export default function Home() {
                             All goals →
                         </Link>
                     </div>
-                    {ownGoals.length ? (
+                    {isLoading ? (
+                        <HomeListSkeleton rows={3} />
+                    ) : ownGoals.length ? (
                         <ul className="space-y-4">
                             {ownGoals.slice(0, 3).map((goal) => (
                                 <li key={goal.id} className="border-paper/10 flex items-center gap-3 border-t pt-4 first:border-0 first:pt-0">

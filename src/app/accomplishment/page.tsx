@@ -1,5 +1,6 @@
 "use client";
 import EmptyState from "@/components/empty-state";
+import { CardListSkeleton } from "@/components/loading-skeletons";
 import PageIntro from "@/components/page-intro";
 import PageLayout from "@/components/page-layout";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -33,8 +34,8 @@ export default function AccomplishmentPage() {
     const [accomplishmentToDelete, setAccomplishmentToDelete] = useState<Accomplishment | null>(null);
 
     const accomplishments = useLiveQuery(() => dexie.accomplishment.toArray());
-
     const goals = useLiveQuery(() => dexie.goal.toArray());
+    const isLoading = accomplishments === undefined || goals === undefined;
 
     const ownAccomplishments = (accomplishments || []).filter((item) => item.userId === currentUser?.id);
 
@@ -220,7 +221,9 @@ export default function AccomplishmentPage() {
                                 </Button>
                             </div>
                         </div>
-                        {!filteredAccomplishments.length ? (
+                        {isLoading ? (
+                            <CardListSkeleton />
+                        ) : !filteredAccomplishments.length ? (
                             <div className="border-paper/20 bg-ink/35 rounded-[28px] border border-dashed p-6 backdrop-blur-md">
                                 <EmptyState icon={<Sparkles className="size-6" />} title="The first step is still ahead" description="Set a goal, then record the smallest sign of progress. It all counts." />
                             </div>
