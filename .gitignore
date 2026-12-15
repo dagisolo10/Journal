@@ -44,6 +44,3 @@ next-env.d.ts
 
 # google credentials
 google.client.json
-
-# inspiration images
-/public/inspirations

@@ -82,6 +82,9 @@
     body {
         @apply bg-ink text-paper antialiased;
     }
+    button {
+        @apply cursor-pointer;
+    }
     html {
         @apply font-sans;
     }

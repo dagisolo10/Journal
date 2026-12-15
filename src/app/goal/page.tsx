@@ -175,7 +175,9 @@ export default function GoalPage() {
                                 </Button>
                             </div>
                         </div>
-                        {!filteredGoals.length ? (
+                        {isLoading ? (
+                            <CardListSkeleton />
+                        ) : !filteredGoals.length ? (
                             <div className="border-paper/20 bg-ink/35 rounded-[28px] border border-dashed p-6 backdrop-blur-md">
                                 <EmptyState icon={<Flag className="size-6" />} title="Nothing on the horizon yet" description="Every big thing begins as a sentence. Write yours above and let it take shape." />
                             </div>
