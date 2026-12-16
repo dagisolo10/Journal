@@ -1,12 +1,13 @@
 // Generated from scripts/service-worker.template.js by scripts/build-service-worker.mjs.
 // Do not edit public/service-worker.js directly.
 
-const PWA_VERSION = "dev-1797423752177";
+const PWA_VERSION = "BO8bN8baUxFfLg7DQbSJF";
 const CACHE_NAME = `journal-pwa-${PWA_VERSION}`;
 const CORE_ASSETS = [
     "/",
-    "/entry",
     "/goal",
+    "/entry",
+    "/settings",
     "/accomplishment",
     "/offline.html",
     "/manifest.webmanifest",

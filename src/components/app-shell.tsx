@@ -1,21 +1,17 @@
 "use client";
 
-import { useCurrentUser } from "@/hooks/custom/use-current-user";
 import { cn } from "cn";
-import { BookOpenText, Flag, Sparkles } from "lucide-react";
+import { BookOpenText, Flag, Settings2, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FormEvent, PropsWithChildren, useEffect, useState } from "react";
-import { BackgroundProvider, BackgroundSwitcher } from "./bg-switch";
-import { Button } from "./ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
-import { Input } from "./ui/input";
-import { Label } from "./ui/label";
+import type { PropsWithChildren } from "react";
+import { BackgroundProvider } from "./bg-switch";
 
 const navItems = [
     { href: "/entry", label: "Entries", index: "01", icon: BookOpenText },
     { href: "/goal", label: "Goals", index: "02", icon: Flag },
     { href: "/accomplishment", label: "Milestones", index: "03", icon: Sparkles },
+    { href: "/settings", label: "Settings", index: "04", icon: Settings2 },
 ];
 
 function JournalMark() {
@@ -23,60 +19,6 @@ function JournalMark() {
         <span aria-hidden className="border-paper/15 bg-paper/10 relative flex size-10 items-center justify-center rounded-full border">
             <span className="font-britney text-xl leading-none font-black">J</span>
         </span>
-    );
-}
-
-function ProfileDialog() {
-    const { currentUser, updateName } = useCurrentUser();
-    const [open, setOpen] = useState(false);
-    const [name, setName] = useState("");
-
-    useEffect(() => {
-        if (open) setName(currentUser?.name ?? "");
-    }, [open, currentUser?.name]);
-
-    if (!currentUser) return null;
-
-    const submit = async (e: FormEvent) => {
-        e.preventDefault();
-        const trimmed = name.trim();
-        if (!trimmed) return;
-        await updateName(trimmed);
-        setOpen(false);
-    };
-
-    return (
-        <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger
-                render={
-                    <button type="button" aria-label="Open profile" className="bg-ink/60 hover:bg-ink/80 border-paper/15 flex size-9 items-center justify-center rounded-full border text-sm font-semibold tracking-wide transition-colors" />
-                }
-            >
-                {currentUser.name?.slice(0, 1).toUpperCase()}
-            </DialogTrigger>
-            <DialogContent className="bg-ink border-paper/15">
-                <DialogHeader>
-                    <DialogTitle>Your name</DialogTitle>
-                    <DialogDescription className="text-paper-muted">This is the name shown around your journal.</DialogDescription>
-                </DialogHeader>
-                <form onSubmit={submit} className="space-y-5">
-                    <div>
-                        <Label htmlFor="profile-name" className="field-label">
-                            Name
-                        </Label>
-                        <Input id="profile-name" className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" autoFocus />
-                    </div>
-                    <DialogFooter>
-                        <Button type="button" variant="ghost" onClick={() => setOpen(false)} className="text-paper-muted hover:text-paper rounded-full">
-                            Cancel
-                        </Button>
-                        <Button type="submit" disabled={!name.trim()} className="bg-paper text-ink hover:bg-paper/90 rounded-full px-5 font-semibold">
-                            Save
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
     );
 }
 
@@ -109,25 +51,23 @@ export default function AppShell({ children }: PropsWithChildren) {
                             ))}
                         </nav>
 
-                        <div className="ml-auto flex items-center gap-1.5 sm:gap-2 md:ml-0">
-                            <Link href="/entry" className="md:hidden" aria-label="New entry">
+                        <div className="ml-auto flex items-center md:hidden">
+                            <Link href="/entry" aria-label="New entry">
                                 <span className="border-paper/15 bg-ink/60 hover:bg-paper/10 flex size-10 items-center justify-center rounded-full border transition-colors active:scale-[0.98]">
                                     <BookOpenText className="size-4" />
                                 </span>
                             </Link>
-                            <ProfileDialog />
-                            <BackgroundSwitcher />
                         </div>
                     </div>
 
-                    <nav aria-label="Journal sections" className="border-paper/10 border-t px-3 py-2 md:hidden">
-                        <div className="mx-auto grid max-w-350 grid-cols-3 gap-2">
+                    <nav aria-label="Journal sections" className="border-paper/10 border-t px-2 py-2 md:hidden">
+                        <div className="mx-auto grid max-w-350 grid-cols-4 gap-1">
                             {navItems.map(({ href, label, icon: Icon }) => (
                                 <Link
                                     key={href}
                                     href={href}
                                     className={cn(
-                                        "flex min-h-10 items-center justify-center gap-2 rounded-full px-3 py-2 text-[11px] font-semibold tracking-wide transition-colors",
+                                        "flex min-h-10 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-[10px] font-semibold tracking-wide transition-colors",
                                         pathname === href ? "bg-paper/10 text-paper" : "text-paper-muted hover:bg-paper/5 hover:text-paper",
                                     )}
                                 >

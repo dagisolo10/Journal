@@ -5,8 +5,9 @@ const PWA_VERSION = "__PWA_VERSION__";
 const CACHE_NAME = `journal-pwa-${PWA_VERSION}`;
 const CORE_ASSETS = [
     "/",
-    "/entry",
     "/goal",
+    "/entry",
+    "/settings",
     "/accomplishment",
     "/offline.html",
     "/manifest.webmanifest",

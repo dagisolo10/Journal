@@ -74,13 +74,15 @@ export default function GoalPage() {
 
     async function deleteGoal() {
         if (!goalToDelete) return;
-        await dexie.goal.update(goalToDelete.id, { deletedAt: new Date().toISOString() });
+        const now = new Date().toISOString();
+        await dexie.goal.update(goalToDelete.id, { deletedAt: now, updatedAt: now });
         setGoalToDelete(null);
         if (goalToUpdate?.id === goalToDelete.id) resetFields();
     }
 
     async function deleteGoals() {
-        await dexie.goal.bulkUpdate(ownGoals.filter(({ deletedAt }) => !deletedAt).map(({ id }) => ({ key: id, changes: { deletedAt: new Date().toISOString() } })));
+        const now = new Date().toISOString();
+        await dexie.goal.bulkUpdate(ownGoals.filter(({ deletedAt }) => !deletedAt).map(({ id }) => ({ key: id, changes: { deletedAt: now, updatedAt: now } })));
         resetFields();
     }
 

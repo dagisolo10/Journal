@@ -4,7 +4,7 @@ import PwaUpdatePrompt from "@/components/pwa-update-prompt";
 import { usePathname, useRouter } from "next/navigation";
 import { PropsWithChildren, useCallback, useEffect, useRef, useState } from "react";
 
-const ROUTES = ["/", "/entry", "/goal", "/accomplishment"];
+const ROUTES = ["/", "/entry", "/goal", "/accomplishment", "/settings"];
 const UPDATE_CHECK_INTERVAL_MS = 60_000;
 
 export default function ServiceRegister({ children }: PropsWithChildren) {

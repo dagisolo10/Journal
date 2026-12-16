@@ -5,7 +5,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { britney, plusJakarta } from "@/constants/fonts";
 import TanStackQueryClientProvider from "@/providers/query-provider";
 import ServiceRegister from "@/providers/service-register";
-import { ThemeProvider } from "@/providers/theme-provider";
 import { cn } from "cn";
 import type { Metadata, Viewport } from "next";
 
@@ -36,17 +35,15 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
     return (
-        <html lang="en" className={cn("h-full antialiased", ...britney, ...plusJakarta)} suppressHydrationWarning>
+        <html lang="en" className={cn("h-full antialiased", ...britney, ...plusJakarta)}>
             <body className="flex min-h-full flex-col">
-                <ThemeProvider>
-                    <TanStackQueryClientProvider>
-                        <ServiceRegister>
-                            <TooltipProvider>
-                                <AppShell>{children}</AppShell>
-                            </TooltipProvider>
-                        </ServiceRegister>
-                    </TanStackQueryClientProvider>
-                </ThemeProvider>
+                <TanStackQueryClientProvider>
+                    <ServiceRegister>
+                        <TooltipProvider>
+                            <AppShell>{children}</AppShell>
+                        </TooltipProvider>
+                    </ServiceRegister>
+                </TanStackQueryClientProvider>
             </body>
         </html>
     );

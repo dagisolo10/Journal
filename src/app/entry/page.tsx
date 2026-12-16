@@ -63,14 +63,15 @@ export default function EntryPage() {
 
     async function deleteEntry() {
         if (!entryToDelete) return;
-        await dexie.entry.update(entryToDelete.id, { deletedAt: new Date().toISOString() });
+        const now = new Date().toISOString();
+        await dexie.entry.update(entryToDelete.id, { deletedAt: now, updatedAt: now });
         setEntryToDelete(null);
         if (entryToUpdate?.id === entryToDelete.id) resetFields();
     }
 
     async function deleteEntries() {
         const now = new Date().toISOString();
-        await dexie.entry.bulkUpdate(ownEntries.filter(({ deletedAt }) => !deletedAt).map(({ id }) => ({ key: id, changes: { deletedAt: now } })));
+        await dexie.entry.bulkUpdate(ownEntries.filter(({ deletedAt }) => !deletedAt).map(({ id }) => ({ key: id, changes: { deletedAt: now, updatedAt: now } })));
         resetFields();
     }
     return (

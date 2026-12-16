@@ -1,0 +1,88 @@
+"use client";
+
+import type { JournalBackup } from "@/lib/dexie/backup";
+import { isDateString, isJournalBackup } from "@/lib/dexie/backup";
+import { dexie } from "@/lib/dexie/dexie";
+import { JOURNAL_USER_ID } from "@/lib/journal";
+import type { Accomplishment, Entry, Goal, User } from "@/types/models";
+import { isAfter } from "date-fns";
+
+const EPOCH = new Date(0).toISOString();
+
+const FALLBACK_USER: User = {
+    id: JOURNAL_USER_ID,
+    updatedAt: EPOCH,
+    preferencesUpdatedAt: EPOCH,
+};
+
+type SyncAble = {
+    id: string;
+    updatedAt: string;
+};
+
+type SyncTable<T extends SyncAble> = {
+    put(item: T): Promise<unknown>;
+    get(id: string): Promise<T | undefined>;
+};
+
+export async function importBackup(backup: JournalBackup) {
+    if (!isJournalBackup(backup)) {
+        throw new Error("That file is not a supported Journal backup.");
+    }
+
+    const users = normalizeUsers(backup.data.users);
+    const goals = backup.data.goals.map((goal) => ({ ...goal, userId: JOURNAL_USER_ID }));
+    const entries = backup.data.entries.map((entry) => ({ ...entry, userId: JOURNAL_USER_ID }));
+    const accomplishments = backup.data.accomplishments.map((item) => ({ ...item, userId: JOURNAL_USER_ID }));
+
+    await dexie.transaction("rw", dexie.user, dexie.goal, dexie.entry, dexie.accomplishment, async () => {
+        await syncUser(users[0]);
+        await sync<Goal>(dexie.goal, goals);
+        await sync<Entry>(dexie.entry, entries);
+        await sync<Accomplishment>(dexie.accomplishment, accomplishments);
+    });
+}
+
+function normalizeUsers(users: User[]): User[] {
+    const latest = users.reduce<User | undefined>((current, user) => {
+        if (!current) return user;
+        return Date.parse(user.updatedAt) > Date.parse(current.updatedAt) ? user : current;
+    }, undefined);
+
+    return latest ? [{ ...latest, id: JOURNAL_USER_ID }] : [];
+}
+
+async function syncUser(backedUp?: User) {
+    if (!backedUp) return;
+
+    const existing = await dexie.user.get(JOURNAL_USER_ID);
+    const incomingProfileAt = backedUp.updatedAt;
+    const currentProfileAt = existing?.updatedAt;
+    const profileWins = !isDateString(currentProfileAt) || isAfter(incomingProfileAt, currentProfileAt);
+
+    const incomingPreferencesAt = backedUp.preferencesUpdatedAt ?? backedUp.updatedAt;
+    const currentPreferencesAt = existing?.preferencesUpdatedAt ?? existing?.updatedAt;
+    const preferencesWins = !isDateString(currentPreferencesAt) || isAfter(incomingPreferencesAt, currentPreferencesAt);
+
+    await dexie.user.put({
+        ...FALLBACK_USER,
+        ...existing,
+        ...backedUp,
+        id: JOURNAL_USER_ID,
+        name: profileWins ? backedUp.name : existing?.name,
+        preferences: preferencesWins ? backedUp.preferences : existing?.preferences,
+        updatedAt: profileWins ? incomingProfileAt : currentProfileAt ?? FALLBACK_USER.updatedAt,
+        preferencesUpdatedAt: preferencesWins ? incomingPreferencesAt : currentPreferencesAt ?? FALLBACK_USER.preferencesUpdatedAt,
+    });
+}
+
+async function sync<T extends SyncAble>(table: SyncTable<T>, newData: T[]) {
+    for (const backedUp of newData) {
+        const existing = await table.get(backedUp.id);
+        const shouldReplace = !existing || !isDateString(existing.updatedAt) || isAfter(backedUp.updatedAt, existing.updatedAt);
+
+        if (shouldReplace) {
+            await table.put(backedUp);
+        }
+    }
+}

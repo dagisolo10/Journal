@@ -70,13 +70,15 @@ export default function AccomplishmentPage() {
 
     async function deleteAccomplishment() {
         if (!accomplishmentToDelete) return;
-        await dexie.accomplishment.update(accomplishmentToDelete.id, { deletedAt: new Date().toISOString() });
+        const now = new Date().toISOString();
+        await dexie.accomplishment.update(accomplishmentToDelete.id, { deletedAt: now, updatedAt: now });
         setAccomplishmentToDelete(null);
         if (accomplishmentToUpdate?.id === accomplishmentToDelete.id) resetFields();
     }
 
     async function deleteAccomplishments() {
-        await dexie.accomplishment.bulkUpdate(ownAccomplishments.filter(({ deletedAt }) => !deletedAt).map(({ id }) => ({ key: id, changes: { deletedAt: new Date().toISOString() } })));
+        const now = new Date().toISOString();
+        await dexie.accomplishment.bulkUpdate(ownAccomplishments.filter(({ deletedAt }) => !deletedAt).map(({ id }) => ({ key: id, changes: { deletedAt: now, updatedAt: now } })));
         resetFields();
     }
 

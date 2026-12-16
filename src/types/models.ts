@@ -1,6 +1,23 @@
+interface BackgroundPreferences {
+    autoCycle: boolean;
+    imageId: string;
+    intervalMs: number;
+}
+
+export interface UserPreferences {
+    background: BackgroundPreferences;
+}
+
+export type UserPreferencesPatch = {
+    background?: Partial<BackgroundPreferences>;
+};
+
 export interface User {
     id: string;
     name?: string;
+    updatedAt: string;
+    preferences?: UserPreferences;
+    preferencesUpdatedAt?: string;
 }
 
 export interface Goal {
