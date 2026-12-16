@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content="#1d1a18" />
+        <title>Offline · The Journal</title>
+        <style>
+            :root {
+                --ink: #1d1a18;
+                --paper: #f4f0e8;
+                --paper-muted: #c9c2b7;
+                --clay: #b26245;
+                --line: rgba(244, 240, 232, 0.14);
+                --panel: rgba(29, 26, 24, 0.62);
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                min-height: 100%;
+            }
+            body {
+                margin: 0;
+                color: var(--paper);
+                background:
+                    radial-gradient(1200px 700px at 10% -10%, rgba(178, 98, 69, 0.18), transparent 60%), radial-gradient(900px 600px at 100% 100%, rgba(244, 240, 232, 0.06), transparent 55%),
+                    linear-gradient(180deg, #171413 0%, #1d1a18 45%, #141211 100%);
+                font-family:
+                    ui-sans-serif,
+                    system-ui,
+                    -apple-system,
+                    BlinkMacSystemFont,
+                    "Segoe UI",
+                    sans-serif;
+                -webkit-font-smoothing: antialiased;
+                text-rendering: optimizeLegibility;
+            }
+            .wrap {
+                min-height: 100svh;
+                display: grid;
+                place-items: center;
+                padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+            }
+            .card {
+                width: min(680px, 100%);
+                background: var(--panel);
+                border: 1px solid var(--line);
+                border-radius: 28px;
+                padding: 28px 22px;
+                backdrop-filter: blur(14px);
+                -webkit-backdrop-filter: blur(14px);
+                box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+            }
+            .eyebrow {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                margin-bottom: 18px;
+                color: var(--paper-muted);
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.22em;
+                text-transform: uppercase;
+            }
+            .eyebrow .num {
+                color: var(--clay);
+                font-family: Georgia, "Times New Roman", serif;
+                font-size: 22px;
+                line-height: 1;
+                font-weight: 900;
+                letter-spacing: normal;
+            }
+            .eyebrow .line {
+                width: 36px;
+                height: 1px;
+                background: rgba(178, 98, 69, 0.45);
+                flex: 0 0 auto;
+            }
+            .mark {
+                width: 44px;
+                height: 44px;
+                border-radius: 999px;
+                border: 1px solid var(--line);
+                background: rgba(244, 240, 232, 0.08);
+                display: grid;
+                place-items: center;
+                margin-bottom: 20px;
+            }
+            .mark span {
+                font-family: Georgia, "Times New Roman", serif;
+                font-size: 24px;
+                line-height: 1;
+                font-weight: 900;
+                color: var(--paper);
+            }
+            h1 {
+                margin: 0;
+                font-family: Georgia, "Times New Roman", serif;
+                font-size: clamp(2.4rem, 9vw, 4.8rem);
+                line-height: 0.94;
+                letter-spacing: -0.04em;
+                font-weight: 900;
+                text-wrap: balance;
+            }
+            p {
+                margin: 18px 0 0;
+                max-width: 34rem;
+                color: var(--paper-muted);
+                font-size: 15px;
+                line-height: 1.75;
+            }
+            .actions {
+                margin-top: 28px;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 12px;
+                align-items: center;
+            }
+            .btn {
+                appearance: none;
+                border: 1px solid rgba(244, 240, 232, 0.2);
+                background: rgba(244, 240, 232, 0.08);
+                color: var(--paper);
+                border-radius: 999px;
+                min-height: 44px;
+                padding: 10px 18px;
+                font: inherit;
+                font-size: 14px;
+                font-weight: 600;
+                cursor: pointer;
+                text-decoration: none;
+                display: inline-flex;
+                align-items: center;
+                gap: 10px;
+                transition:
+                    background-color 160ms ease,
+                    border-color 160ms ease,
+                    transform 120ms ease;
+            }
+            .btn:hover {
+                background: rgba(244, 240, 232, 0.14);
+                border-color: rgba(244, 240, 232, 0.3);
+            }
+            .btn:active {
+                transform: scale(0.99);
+            }
+            .btn-secondary {
+                background: transparent;
+                color: var(--paper-muted);
+            }
+            .dot {
+                width: 7px;
+                height: 7px;
+                border-radius: 999px;
+                background: var(--clay);
+                box-shadow: 0 0 0 4px rgba(178, 98, 69, 0.12);
+                flex: 0 0 auto;
+            }
+            .note {
+                margin-top: 22px;
+                padding-top: 16px;
+                border-top: 1px solid rgba(244, 240, 232, 0.1);
+                color: var(--paper-muted);
+                font-size: 12px;
+                line-height: 1.7;
+            }
+            .brand {
+                margin-top: 18px;
+                color: var(--paper-muted);
+                font-size: 13px;
+            }
+            .brand strong {
+                color: var(--paper);
+                font-family: Georgia, "Times New Roman", serif;
+                font-size: 18px;
+                font-weight: 700;
+            }
+            @media (min-width: 640px) {
+                .card {
+                    padding: 36px 34px;
+                    border-radius: 32px;
+                }
+                p {
+                    font-size: 16px;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <main class="wrap">
+            <section class="card" aria-labelledby="offline-title">
+                <div class="mark" aria-hidden="true"><span>J</span></div>
+                <div class="eyebrow">
+                    <span class="num">00</span>
+                    <span class="line" aria-hidden="true"></span>
+                    <span>Offline</span>
+                </div>
+                <h1 id="offline-title">No connection,<br />no cached page yet.</h1>
+                <p>The Journal is saved on this device, but this page hasn't been cached yet. Reconnect once, open the pages you want to keep, and they'll be here next time.</p>
+                <div class="actions">
+                    <button class="btn" type="button" onclick="window.location.reload()">
+                        <span class="dot" aria-hidden="true"></span>
+                        Try again
+                    </button>
+                    <a class="btn btn-secondary" href="/">Go home</a>
+                </div>
+                <p class="note">Tip: for full offline use, visit Home, Entries, Goals, and Milestones while you're online.</p>
+                <p class="brand"><strong>The Journal</strong> — kept for always.</p>
+            </section>
+        </main>
+    </body>
+</html>

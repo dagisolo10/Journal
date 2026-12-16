@@ -3,9 +3,10 @@
     "version": "0.1.0",
     "private": true,
     "scripts": {
-        "dev": "next dev",
+        "dev": "node scripts/build-service-worker.mjs --dev && next dev",
+        "sw:dev": "node scripts/build-service-worker.mjs --dev",
         "lint": "eslint",
-        "build": "next build",
+        "build": "next build && node scripts/build-service-worker.mjs",
         "start": "next start",
         "gen": "bun x prisma generate",
         "format": "prettier --write ."
