@@ -7,6 +7,7 @@ const CORE_ASSETS = [
     "/",
     "/goal",
     "/entry",
+    "/archive",
     "/settings",
     "/accomplishment",
     "/offline.html",

@@ -8,12 +8,13 @@ export async function exportBackup() {
     const users = (await dexie.user.toArray()).map(({ cloudUserId: _cloudUserId, ...user }) => user);
     const goals = await dexie.goal.toArray();
     const entries = await dexie.entry.toArray();
+    const deletions = await dexie.deletion.toArray();
     const accomplishments = await dexie.accomplishment.toArray();
 
     const backup: JournalBackup = {
         version: BACKUP_VERSION,
         exportedAt: new Date().toISOString(),
-        data: { users, goals, entries, accomplishments },
+        data: { users, goals, entries, accomplishments, deletions },
     };
 
     const json = JSON.stringify(backup, null, 4);

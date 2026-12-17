@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { BookOpenText, Flag, Settings2, Sparkles } from "lucide-react";
+import { Archive, BookOpenText, Flag, Settings2, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { PropsWithChildren } from "react";
@@ -12,6 +12,7 @@ const navItems = [
     { href: "/goal", label: "Goals", index: "02", icon: Flag },
     { href: "/accomplishment", label: "Milestones", index: "03", icon: Sparkles },
     { href: "/settings", label: "Settings", index: "04", icon: Settings2 },
+    { href: "/archive", label: "Archive", index: "05", icon: Archive },
 ];
 
 function JournalMark() {
@@ -61,7 +62,7 @@ export default function AppShell({ children }: PropsWithChildren) {
                     </div>
 
                     <nav aria-label="Journal sections" className="border-paper/10 border-t px-2 py-2 md:hidden">
-                        <div className="mx-auto grid max-w-350 grid-cols-4 gap-1">
+                        <div className="mx-auto grid max-w-350 grid-cols-5 gap-1">
                             {navItems.map(({ href, label, icon: Icon }) => (
                                 <Link
                                     key={href}

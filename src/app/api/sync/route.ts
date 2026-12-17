@@ -1,9 +1,16 @@
-import { prisma } from "@/lib/prisma/prisma";
 import { cleanProfileName, JOURNAL_OWNER_COOKIE } from "@/lib/journal";
+import { prisma } from "@/lib/prisma/prisma";
 import { createClient } from "@/lib/supabase/server";
 import type { Accomplishment, Entry, Goal, UserPreferences } from "@/types/models";
 import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
+
+type SyncDeletion = {
+    id: string;
+    deletedAt: string;
+    updatedAt: string;
+    type: "entry" | "goal" | "accomplishment";
+};
 
 type SyncProfile = {
     id: string;
@@ -16,8 +23,9 @@ type SyncProfile = {
 type SyncPayload = {
     goals: Goal[];
     entries: Entry[];
-    accomplishments: Accomplishment[];
     profile: SyncProfile;
+    deletions: SyncDeletion[];
+    accomplishments: Accomplishment[];
 };
 
 const MAX_SYNC_RECORDS = 10000;
@@ -133,6 +141,19 @@ function parseAccomplishment(value: unknown, index: number): Accomplishment {
     };
 }
 
+function parseDeletion(value: unknown, index: number): SyncDeletion {
+    const field = `deletions[${index}]`;
+    if (!isRecord(value)) fail(`Invalid ${field}: expected an object`);
+    const type = requireString(value.type, `${field}.type`);
+    if (type !== "entry" && type !== "goal" && type !== "accomplishment") fail(`Invalid ${field}.type`);
+    return {
+        type,
+        id: requireNonEmptyString(value.id, `${field}.id`),
+        deletedAt: requireDateString(value.deletedAt, `${field}.deletedAt`),
+        updatedAt: requireDateString(value.updatedAt, `${field}.updatedAt`),
+    };
+}
+
 function parseProfile(value: unknown): SyncProfile {
     if (!isRecord(value)) fail("Invalid profile");
     const id = typeof value.id === "string" && value.id ? value.id : "profile";
@@ -150,6 +171,7 @@ function parsePayload(value: unknown): SyncPayload {
         entries: parseList(value.entries, "entries", parseEntry),
         goals: parseList(value.goals, "goals", parseGoal),
         accomplishments: parseList(value.accomplishments, "accomplishments", parseAccomplishment),
+        deletions: value.deletions === undefined ? [] : parseList(value.deletions, "deletions", parseDeletion),
     };
 }
 
@@ -168,11 +190,12 @@ function storedPreferences(value: unknown): UserPreferences | null {
 }
 
 async function getSnapshot(userId: string, fallbackName?: string) {
-    const [user, entries, goals, accomplishments] = await Promise.all([
+    const [user, entries, goals, accomplishments, deletions] = await Promise.all([
         prisma.user.findUnique({ where: { id: userId } }),
         prisma.entry.findMany({ where: { userId } }),
         prisma.goal.findMany({ where: { userId } }),
         prisma.accomplishment.findMany({ where: { userId } }),
+        prisma.deletion.findMany({ where: { userId } }),
     ]);
 
     const fallbackProfileName = cleanProfileName(fallbackName);
@@ -187,7 +210,7 @@ async function getSnapshot(userId: string, fallbackName?: string) {
           }
         : { id: userId, name: fallbackProfileName ?? null, updatedAt: epoch, preferences: null, preferencesUpdatedAt: epoch };
 
-    return { profile, entries, goals, accomplishments };
+    return { profile, entries, goals, accomplishments, deletions };
 }
 
 async function authenticatedUser() {
@@ -384,6 +407,45 @@ export async function PUT(request: NextRequest) {
                     },
                     update: data,
                 });
+            }
+
+            for (const deletion of payload.deletions) {
+                const existingDeletion = await tx.deletion.findUnique({ where: { id: deletion.id } });
+                if (existingDeletion && existingDeletion.userId !== authUser.id) throw new SyncConflictError("Sync record belongs to another account");
+                if (existingDeletion && existingDeletion.type !== deletion.type) throw new SyncConflictError("Sync deletion conflicts with an existing tombstone");
+
+                // A tombstone is final: remove any cloud copy even if a stale client also sent the record.
+                if (deletion.type === "entry") {
+                    const record = await tx.entry.findUnique({ where: { id: deletion.id } });
+                    if (record && record.userId !== authUser.id) throw new SyncConflictError("Sync record belongs to another account");
+                    if (record) await tx.entry.delete({ where: { id: deletion.id } });
+                } else if (deletion.type === "goal") {
+                    const record = await tx.goal.findUnique({ where: { id: deletion.id } });
+                    if (record && record.userId !== authUser.id) throw new SyncConflictError("Sync record belongs to another account");
+                    if (record) await tx.goal.delete({ where: { id: deletion.id } }); // cascades accomplishments
+                } else {
+                    const record = await tx.accomplishment.findUnique({ where: { id: deletion.id } });
+                    if (record && record.userId !== authUser.id) throw new SyncConflictError("Sync record belongs to another account");
+                    if (record) await tx.accomplishment.delete({ where: { id: deletion.id } });
+                }
+
+                if (!existingDeletion || existingDeletion.updatedAt < new Date(deletion.updatedAt)) {
+                    await tx.deletion.upsert({
+                        where: { id: deletion.id },
+                        create: {
+                            id: deletion.id,
+                            userId: authUser.id,
+                            type: deletion.type,
+                            deletedAt: new Date(deletion.deletedAt),
+                            updatedAt: new Date(deletion.updatedAt),
+                        },
+                        update: {
+                            type: deletion.type,
+                            deletedAt: new Date(deletion.deletedAt),
+                            updatedAt: new Date(deletion.updatedAt),
+                        },
+                    });
+                }
             }
         });
     } catch (error) {

@@ -1,11 +1,12 @@
 import { dexie } from "@/lib/dexie/dexie";
 import { cleanProfileName, JOURNAL_SYNC_OWNER_EVENT, JOURNAL_SYNC_OWNER_KEY, JOURNAL_USER_ID } from "@/lib/journal";
-import type { Accomplishment, Entry, Goal, User } from "@/types/models";
+import type { Accomplishment, DeletionRecord, Entry, Goal, User } from "@/types/models";
 
 type JournalSnapshot = {
     profile: User;
     goals: Goal[];
     entries: Entry[];
+    deletions: DeletionRecord[];
     accomplishments: Accomplishment[];
 };
 
@@ -73,13 +74,52 @@ function mergeProfile(local: User, cloud: User): User {
     return merged;
 }
 
-function mergeSnapshot(local: JournalSnapshot, cloud: JournalSnapshot): JournalSnapshot {
+function mergeDeletionRecords(local: DeletionRecord[], cloud: DeletionRecord[]): DeletionRecord[] {
+    const merged = new Map<string, DeletionRecord>();
+    for (const record of cloud) merged.set(record.id, record);
+    for (const record of local) {
+        const current = merged.get(record.id);
+        merged.set(record.id, newer(record, current) ?? record);
+    }
+    return [...merged.values()];
+}
+
+function applyDeletions(snapshot: JournalSnapshot): JournalSnapshot {
+    const deletions = mergeDeletionRecords(snapshot.deletions, []);
+    const deletionById = new Map(deletions.map((d) => [d.id, d]));
+    const deletedGoalIds = new Set(deletions.filter((d) => d.type === "goal").map((d) => d.id));
+
+    const goals = snapshot.goals.filter((g) => !deletionById.has(g.id));
+    const entries = snapshot.entries.filter((e) => !deletionById.has(e.id));
+    const accomplishments = snapshot.accomplishments.filter((a) => !deletionById.has(a.id) && !deletedGoalIds.has(a.goalId));
+
+    // If a goal tombstone exists, make sure child accomplishment tombstones exist locally so they don't resurrect.
+    for (const item of snapshot.accomplishments) {
+        if (!deletedGoalIds.has(item.goalId) || deletionById.has(item.id)) continue;
+        const goalDeletion = deletionById.get(item.goalId);
+        const at = goalDeletion?.updatedAt ?? new Date().toISOString();
+        deletions.push({ id: item.id, type: "accomplishment", deletedAt: at, updatedAt: at });
+        const created = deletions[deletions.length - 1];
+        if (created) deletionById.set(item.id, created);
+    }
+
     return {
+        ...snapshot,
+        goals,
+        entries,
+        deletions,
+        accomplishments,
+    };
+}
+
+function mergeSnapshot(local: JournalSnapshot, cloud: JournalSnapshot): JournalSnapshot {
+    return applyDeletions({
         goals: mergeRecords(local.goals, cloud.goals),
         profile: mergeProfile(local.profile, cloud.profile),
         entries: mergeRecords(local.entries, cloud.entries),
+        deletions: mergeDeletionRecords(local.deletions, cloud.deletions),
         accomplishments: mergeRecords(local.accomplishments, cloud.accomplishments),
-    };
+    });
 }
 
 function stableValue(value: unknown): unknown {
@@ -99,6 +139,7 @@ function snapshotFingerprint(snapshot: JournalSnapshot) {
             profile,
             goals: [...snapshot.goals].sort((left, right) => left.id.localeCompare(right.id)),
             entries: [...snapshot.entries].sort((left, right) => left.id.localeCompare(right.id)),
+            deletions: [...snapshot.deletions].sort((left, right) => left.id.localeCompare(right.id)),
             accomplishments: [...snapshot.accomplishments].sort((left, right) => left.id.localeCompare(right.id)),
         }),
     );
@@ -137,6 +178,15 @@ function normalizeAccomplishment(item: Accomplishment): Accomplishment {
     };
 }
 
+function normalizeDeletion(record: DeletionRecord): DeletionRecord {
+    return {
+        id: record.id,
+        type: record.type,
+        deletedAt: record.deletedAt,
+        updatedAt: record.updatedAt,
+    };
+}
+
 function toLocalSnapshot(cloud: JournalSnapshot): JournalSnapshot {
     const profile: User = {
         ...cloud.profile,
@@ -148,23 +198,25 @@ function toLocalSnapshot(cloud: JournalSnapshot): JournalSnapshot {
     if (name) profile.name = name;
     else delete profile.name;
 
-    return {
-        goals: cloud.goals.map(normalizeGoal),
-        entries: cloud.entries.map(normalizeEntry),
-        accomplishments: cloud.accomplishments.map(normalizeAccomplishment),
+    return applyDeletions({
         profile,
-    };
+        goals: (cloud.goals || []).map(normalizeGoal),
+        entries: (cloud.entries || []).map(normalizeEntry),
+        accomplishments: (cloud.accomplishments || []).map(normalizeAccomplishment),
+        deletions: ((cloud as Partial<JournalSnapshot>).deletions || []).map(normalizeDeletion),
+    });
 }
 
 async function readLocalSnapshot(): Promise<JournalSnapshot> {
-    const [profile, entries, goals, accomplishments] = await Promise.all([dexie.user.get(JOURNAL_USER_ID), dexie.entry.toArray(), dexie.goal.toArray(), dexie.accomplishment.toArray()]);
+    const [profile, entries, goals, accomplishments, deletions] = await Promise.all([dexie.user.get(JOURNAL_USER_ID), dexie.entry.toArray(), dexie.goal.toArray(), dexie.accomplishment.toArray(), dexie.deletion.toArray()]);
     const epoch = new Date(0).toISOString();
-    return {
+    return applyDeletions({
         goals: goals.map(normalizeGoal),
         entries: entries.map(normalizeEntry),
+        deletions: deletions.map(normalizeDeletion),
         accomplishments: accomplishments.map(normalizeAccomplishment),
         profile: profile ?? { id: JOURNAL_USER_ID, updatedAt: epoch, preferencesUpdatedAt: epoch },
-    };
+    });
 }
 
 function localOwnerId(profile: User): string | undefined {
@@ -181,7 +233,7 @@ function bindOwner(ownerId: string) {
 }
 
 async function mergeCloudIntoLocal(cloud: JournalSnapshot, bindOwnerId?: string): Promise<JournalSnapshot> {
-    return dexie.transaction("rw", [dexie.user, dexie.entry, dexie.goal, dexie.accomplishment], async () => {
+    return dexie.transaction("rw", [dexie.user, dexie.entry, dexie.goal, dexie.accomplishment, dexie.deletion], async () => {
         const local = await readLocalSnapshot();
         const merged = mergeSnapshot(local, cloud);
 
@@ -191,6 +243,20 @@ async function mergeCloudIntoLocal(cloud: JournalSnapshot, bindOwnerId?: string)
 
         const existingProfile = await dexie.user.get(JOURNAL_USER_ID);
         if (JSON.stringify(existingProfile) !== JSON.stringify(merged.profile)) await dexie.user.put(merged.profile);
+
+        for (const deletion of merged.deletions) {
+            const existing = await dexie.deletion.get(deletion.id);
+            if (JSON.stringify(existing) !== JSON.stringify(deletion)) await dexie.deletion.put(deletion);
+        }
+
+        const mergedEntryIds = new Set(merged.entries.map((entry) => entry.id));
+        const mergedGoalIds = new Set(merged.goals.map((goal) => goal.id));
+        const mergedAccomplishmentIds = new Set(merged.accomplishments.map((item) => item.id));
+        const mergedDeletionIds = new Set(merged.deletions.map((item) => item.id));
+
+        for (const existing of await dexie.entry.toArray()) if (!mergedEntryIds.has(existing.id) && mergedDeletionIds.has(existing.id)) await dexie.entry.delete(existing.id);
+        for (const existing of await dexie.goal.toArray()) if (!mergedGoalIds.has(existing.id) && mergedDeletionIds.has(existing.id)) await dexie.goal.delete(existing.id);
+        for (const existing of await dexie.accomplishment.toArray()) if (!mergedAccomplishmentIds.has(existing.id) && mergedDeletionIds.has(existing.id)) await dexie.accomplishment.delete(existing.id);
 
         for (const entry of merged.entries) {
             const existing = await dexie.entry.get(entry.id);

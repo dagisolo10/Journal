@@ -34,12 +34,27 @@ export async function importBackup(backup: JournalBackup) {
     const goals = backup.data.goals.map((goal) => ({ ...goal, userId: JOURNAL_USER_ID }));
     const entries = backup.data.entries.map((entry) => ({ ...entry, userId: JOURNAL_USER_ID }));
     const accomplishments = backup.data.accomplishments.map((item) => ({ ...item, userId: JOURNAL_USER_ID }));
+    const deletions = backup.data.deletions ?? [];
 
-    await dexie.transaction("rw", dexie.user, dexie.goal, dexie.entry, dexie.accomplishment, async () => {
+    await dexie.transaction("rw", dexie.user, dexie.goal, dexie.entry, dexie.accomplishment, dexie.deletion, async () => {
         await syncUser(users[0]);
         await sync<Goal>(dexie.goal, goals);
         await sync<Entry>(dexie.entry, entries);
         await sync<Accomplishment>(dexie.accomplishment, accomplishments);
+
+        for (const deletion of deletions) {
+            const existing = await dexie.deletion.get(deletion.id);
+            if (!existing || !isDateString(existing.updatedAt) || isAfter(deletion.updatedAt, existing.updatedAt)) {
+                await dexie.deletion.put(deletion);
+            }
+            // Tombstone wins over imported live records.
+            if (deletion.type === "entry") await dexie.entry.delete(deletion.id);
+            if (deletion.type === "goal") {
+                await dexie.goal.delete(deletion.id);
+                await dexie.accomplishment.where("goalId").equals(deletion.id).delete();
+            }
+            if (deletion.type === "accomplishment") await dexie.accomplishment.delete(deletion.id);
+        }
     });
 }
 

@@ -11,6 +11,7 @@ export interface JournalBackup {
         goals: Goal[];
         entries: Entry[];
         accomplishments: Accomplishment[];
+        deletions?: { id: string; type: "entry" | "goal" | "accomplishment"; deletedAt: string; updatedAt: string }[];
     };
 }
 
@@ -100,6 +101,17 @@ function isAccomplishment(value: unknown): value is Accomplishment {
     );
 }
 
+function isDeletion(value: unknown): value is { id: string; type: "entry" | "goal" | "accomplishment"; deletedAt: string; updatedAt: string } {
+    return (
+        isRecord(value) &&
+        typeof value.id === "string" &&
+        value.id.length > 0 &&
+        (value.type === "entry" || value.type === "goal" || value.type === "accomplishment") &&
+        isDateString(value.deletedAt) &&
+        isDateString(value.updatedAt)
+    );
+}
+
 export function isJournalBackup(value: unknown): value is JournalBackup {
     return (
         isRecord(value) &&
@@ -109,6 +121,7 @@ export function isJournalBackup(value: unknown): value is JournalBackup {
         isArrayOf(value.data.users, isUser) &&
         isArrayOf(value.data.goals, isGoal) &&
         isArrayOf(value.data.entries, isEntry) &&
-        isArrayOf(value.data.accomplishments, isAccomplishment)
+        isArrayOf(value.data.accomplishments, isAccomplishment) &&
+        (value.data.deletions === undefined || isArrayOf(value.data.deletions, isDeletion))
     );
 }

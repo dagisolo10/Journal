@@ -55,3 +55,12 @@ export interface Entry {
     updatedAt: string;
     deletedAt: string | null;
 }
+
+export type DeletionRecordType = "entry" | "goal" | "accomplishment";
+
+export interface DeletionRecord {
+    id: string;
+    deletedAt: string;
+    updatedAt: string;
+    type: DeletionRecordType;
+}
