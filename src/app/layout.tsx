@@ -2,9 +2,11 @@ import "@/app/globals.css";
 
 import AppShell from "@/components/app-shell";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { Toaster } from "@/components/ui/toast";
 import { britney, plusJakarta } from "@/constants/fonts";
 import TanStackQueryClientProvider from "@/providers/query-provider";
 import ServiceRegister from "@/providers/service-register";
+import JournalSync from "@/providers/journal-sync";
 import { cn } from "cn";
 import type { Metadata, Viewport } from "next";
 
@@ -37,13 +39,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     return (
         <html lang="en" className={cn("h-full antialiased", ...britney, ...plusJakarta)}>
             <body className="flex min-h-full flex-col">
-                <TanStackQueryClientProvider>
-                    <ServiceRegister>
-                        <TooltipProvider>
-                            <AppShell>{children}</AppShell>
-                        </TooltipProvider>
-                    </ServiceRegister>
-                </TanStackQueryClientProvider>
+                <Toaster>
+                    <TanStackQueryClientProvider>
+                        <ServiceRegister>
+                            <JournalSync />
+                            <TooltipProvider>
+                                <AppShell>{children}</AppShell>
+                            </TooltipProvider>
+                        </ServiceRegister>
+                    </TanStackQueryClientProvider>
+                </Toaster>
             </body>
         </html>
     );

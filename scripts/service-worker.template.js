@@ -115,9 +115,12 @@ async function networkFirst(request) {
 self.addEventListener("fetch", (event) => {
     const { request } = event;
     if (request.method !== "GET") return;
+    // Dev builds change chunks in place; let the network serve them directly.
+    if (PWA_VERSION.startsWith("dev-")) return;
 
     const url = new URL(request.url);
     if (url.origin !== self.location.origin) return;
+    if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth")) return;
 
     const isNavigation = request.mode === "navigate";
     const isNextStatic = url.pathname.startsWith("/_next/static/");

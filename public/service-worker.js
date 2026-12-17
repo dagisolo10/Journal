@@ -1,7 +1,7 @@
 // Generated from scripts/service-worker.template.js by scripts/build-service-worker.mjs.
 // Do not edit public/service-worker.js directly.
 
-const PWA_VERSION = "BO8bN8baUxFfLg7DQbSJF";
+const PWA_VERSION = "UgUQXUxfOaHoVR2R1a0UX";
 const CACHE_NAME = `journal-pwa-${PWA_VERSION}`;
 const CORE_ASSETS = [
     "/",
@@ -115,9 +115,12 @@ async function networkFirst(request) {
 self.addEventListener("fetch", (event) => {
     const { request } = event;
     if (request.method !== "GET") return;
+    // Dev builds change chunks in place; let the network serve them directly.
+    if (PWA_VERSION.startsWith("dev-")) return;
 
     const url = new URL(request.url);
     if (url.origin !== self.location.origin) return;
+    if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth")) return;
 
     const isNavigation = request.mode === "navigate";
     const isNextStatic = url.pathname.startsWith("/_next/static/");

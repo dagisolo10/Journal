@@ -34,6 +34,8 @@ export default function ServiceRegister({ children }: PropsWithChildren) {
     }, [router]);
 
     useEffect(() => {
+        // if (process.env.NODE_ENV !== "production") return;
+
         if (!("serviceWorker" in navigator)) return;
 
         let disposed = false;
