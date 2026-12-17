@@ -10,14 +10,83 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentUser } from "@/hooks/custom/use-current-user";
+import { clearLocalJournalData } from "@/lib/dexie/clear";
 import { showToast, withToast } from "@/lib/feedback";
-import { cleanProfileName, JOURNAL_PLACEHOLDER_NAME } from "@/lib/journal";
+import { cleanProfileName, JOURNAL_PLACEHOLDER_NAME, JOURNAL_RESET_PENDING_KEY } from "@/lib/journal";
 import { createClient } from "@/lib/supabase/client";
-import { syncJournal } from "@/lib/sync/journal-sync";
+import { syncJournal, withJournalSyncPaused } from "@/lib/sync/journal-sync";
 import { cn } from "cn";
 import { Image as ImageIcon, LogOut, RefreshCw, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
+
+const RESET_CONFIRMATION = "DELETE JOURNAL DATA";
+
+function JournalDataResetPanel() {
+    const [confirmation, setConfirmation] = useState("");
+    const [resetting, setResetting] = useState(false);
+    const [error, setError] = useState("");
+
+    async function resetJournal() {
+        setResetting(true);
+        setError("");
+        try {
+            await withJournalSyncPaused(async () => {
+                const response = await fetch("/api/reset-journal", {
+                    method: "POST",
+                    cache: "no-store",
+                    credentials: "same-origin",
+                    body: JSON.stringify({ confirmation }),
+                    headers: { "Content-Type": "application/json" },
+                });
+                const result = (await response.json().catch(() => null)) as { error?: string } | null;
+                if (!response.ok) throw new Error(result?.error || "Cloud reset failed. Local data was left untouched.");
+
+                // Only erase local state after the server confirms its transaction committed.
+                window.localStorage.setItem(JOURNAL_RESET_PENDING_KEY, "true");
+                await clearLocalJournalData();
+                setConfirmation("");
+            });
+            showToast("Journal reset", "Local and cloud journal data were cleared. Your sign-in accounts remain.", "success");
+        } catch (resetError) {
+            const message = resetError instanceof Error ? resetError.message : "Reset failed. Please try again.";
+            setError(message);
+            showToast("Reset failed", message, "error");
+        } finally {
+            setResetting(false);
+        }
+    }
+
+    return (
+        <section className="panel border-accent-clay/30 animate-enter-delayed overflow-hidden p-5 sm:p-8 lg:col-span-2">
+            <div className="max-w-2xl space-y-4">
+                <div>
+                    <p className="text-accent-clay text-[10px] font-semibold tracking-[0.2em] uppercase">Permanent action</p>
+                    <h2 className="font-britney-bold mt-2 text-xl">Delete journal data</h2>
+                    <p className="text-paper-muted mt-2 text-sm leading-relaxed">
+                        Permanently clears all entries, goals, milestones, deletion records, and pending local sync data on this device and in your cloud journal. Your account, profile name, preferences, and sign-in details stay intact.
+                    </p>
+                </div>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                    <div className="min-w-0 flex-1">
+                        <Label htmlFor="reset-confirmation" className="field-label">
+                            Type DELETE JOURNAL DATA to confirm
+                        </Label>
+                        <Input id="reset-confirmation" className="field mt-2" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="off" disabled={resetting} />
+                    </div>
+                    <Button type="button" variant="destructive" disabled={resetting || confirmation !== RESET_CONFIRMATION} onClick={resetJournal} className="rounded-full">
+                        {resetting ? "Deleting..." : "Delete journal data"}
+                    </Button>
+                </div>
+                {error && (
+                    <p role="alert" className="text-accent-clay text-sm">
+                        {error}
+                    </p>
+                )}
+            </div>
+        </section>
+    );
+}
 
 function ProfileForm({ name, onSave, onSignOut, onSync }: { name: string; onSave: (name: string) => Promise<void>; onSignOut: () => Promise<void>; onSync: () => Promise<void> }) {
     const [value, setValue] = useState(name);
@@ -243,6 +312,7 @@ export default function SettingsPage() {
                 <section className="panel animate-enter-delayed overflow-hidden p-5 sm:p-8 lg:col-span-2">
                     <BackupPanel />
                 </section>
+                <JournalDataResetPanel />
             </div>
         </div>
     );

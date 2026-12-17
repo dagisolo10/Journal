@@ -1,5 +1,5 @@
 import { dexie } from "@/lib/dexie/dexie";
-import { cleanProfileName, JOURNAL_SYNC_OWNER_EVENT, JOURNAL_SYNC_OWNER_KEY, JOURNAL_USER_ID } from "@/lib/journal";
+import { cleanProfileName, JOURNAL_RESET_PENDING_KEY, JOURNAL_SYNC_OWNER_EVENT, JOURNAL_SYNC_OWNER_KEY, JOURNAL_USER_ID } from "@/lib/journal";
 import type { Accomplishment, DeletionRecord, Entry, Goal, User } from "@/types/models";
 
 type JournalSnapshot = {
@@ -300,6 +300,38 @@ async function requestSnapshot(method: "GET" | "PUT", body?: JournalSnapshot): P
 
 let activeSync: Promise<void> | null = null;
 let queuedUserId: string | null = null;
+let syncPauseCount = 0;
+const JOURNAL_SYNC_LOCK = "journal-sync-reset-lock";
+
+/** Pause new sync work and wait for any in-flight sync to finish. */
+export async function pauseJournalSync() {
+    syncPauseCount += 1;
+    queuedUserId = null;
+    await activeSync?.catch(() => undefined);
+
+    let resumed = false;
+    return () => {
+        if (resumed) return;
+        resumed = true;
+        syncPauseCount = Math.max(0, syncPauseCount - 1);
+    };
+}
+
+export async function withJournalSyncPaused<T>(operation: () => Promise<T>): Promise<T> {
+    const runReset = async () => {
+        const resume = await pauseJournalSync();
+        try {
+            return await operation();
+        } finally {
+            resume();
+        }
+    };
+
+    if (typeof navigator !== "undefined" && navigator.locks) {
+        return navigator.locks.request(JOURNAL_SYNC_LOCK, { mode: "exclusive" }, runReset);
+    }
+    return runReset();
+}
 
 async function syncOnce(userId: string) {
     const local = await readLocalSnapshot();
@@ -317,21 +349,31 @@ async function syncOnce(userId: string) {
 }
 
 export function syncJournal(userId: string) {
+    if (syncPauseCount > 0) return Promise.resolve();
+    if (typeof window !== "undefined" && window.localStorage.getItem(JOURNAL_RESET_PENDING_KEY) === "true") return Promise.resolve();
     if (typeof navigator !== "undefined" && !navigator.onLine) return Promise.resolve();
     if (!userId) return Promise.reject(new Error("Sign in to sync this journal."));
 
-    queuedUserId = userId;
-    if (activeSync) return activeSync;
+    const runSync = async () => {
+        if (syncPauseCount > 0) return;
+        queuedUserId = userId;
+        if (activeSync) return activeSync;
 
-    activeSync = (async () => {
-        while (queuedUserId) {
-            const nextUserId = queuedUserId;
+        activeSync = (async () => {
+            while (queuedUserId) {
+                const nextUserId = queuedUserId;
+                queuedUserId = null;
+                await syncOnce(nextUserId);
+            }
+        })().finally(() => {
+            activeSync = null;
             queuedUserId = null;
-            await syncOnce(nextUserId);
-        }
-    })().finally(() => {
-        activeSync = null;
-        queuedUserId = null;
-    });
-    return activeSync;
+        });
+        return activeSync;
+    };
+
+    if (typeof navigator !== "undefined" && navigator.locks) {
+        return navigator.locks.request(JOURNAL_SYNC_LOCK, { mode: "exclusive" }, runSync);
+    }
+    return runSync();
 }
