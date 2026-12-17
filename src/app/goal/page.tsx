@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useCurrentUser } from "@/hooks/custom/use-current-user";
 import { dexie } from "@/lib/dexie/dexie";
+import { withToast } from "@/lib/feedback";
 import { Goal, GoalPayload } from "@/types/models";
 import { cn } from "cn";
 import { format } from "date-fns";
@@ -39,22 +40,30 @@ export default function GoalPage() {
     async function submitGoal(e: SubmitEvent<HTMLFormElement>) {
         e.preventDefault();
         if (!currentUser) return;
-        if (goalToUpdate) {
-            await dexie.goal.update(goalToUpdate.id, { ...goalToUpdate, title: goalPayload.title, description: goalPayload.description || undefined, updatedAt: new Date().toISOString() });
-            setGoalToUpdate(null);
-        } else {
-            await dexie.goal.add({
-                id: uuidv4(),
-                userId: currentUser.id,
-                deletedAt: null,
-                accomplishedAt: null,
-                targetDate: undefined,
-                title: goalPayload.title,
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
-                description: goalPayload.description || undefined,
-            });
-        }
+        const editing = !!goalToUpdate;
+        const saved = await withToast(
+            async () => {
+                if (goalToUpdate) {
+                    await dexie.goal.update(goalToUpdate.id, { ...goalToUpdate, title: goalPayload.title, description: goalPayload.description || undefined, updatedAt: new Date().toISOString() });
+                    setGoalToUpdate(null);
+                } else {
+                    const now = new Date().toISOString();
+                    await dexie.goal.add({
+                        id: uuidv4(),
+                        userId: currentUser.id,
+                        deletedAt: null,
+                        accomplishedAt: null,
+                        targetDate: undefined,
+                        title: goalPayload.title,
+                        createdAt: now,
+                        updatedAt: now,
+                        description: goalPayload.description || undefined,
+                    });
+                }
+            },
+            { success: editing ? "Goal updated" : "Goal saved", failure: editing ? "Could not update the goal" : "Could not save the goal" },
+        );
+        if (!saved) return;
         setGoalPayload(DEFAULT_GOAL);
     }
 
@@ -69,21 +78,41 @@ export default function GoalPage() {
     }
 
     async function toggleAccomplished(goal: Goal) {
-        await dexie.goal.update(goal.id, { accomplishedAt: goal.accomplishedAt ? null : new Date().toISOString(), updatedAt: new Date().toISOString() });
+        const completed = !goal.accomplishedAt;
+        await withToast(
+            async () => {
+                const now = new Date().toISOString();
+                await dexie.goal.update(goal.id, { accomplishedAt: completed ? now : null, updatedAt: now });
+            },
+            { success: completed ? "Goal completed" : "Goal reopened", failure: "Could not update the goal" },
+        );
     }
 
     async function deleteGoal() {
         if (!goalToDelete) return;
-        const now = new Date().toISOString();
-        await dexie.goal.update(goalToDelete.id, { deletedAt: now, updatedAt: now });
-        setGoalToDelete(null);
-        if (goalToUpdate?.id === goalToDelete.id) resetFields();
+        const deleted = await withToast(
+            async () => {
+                const now = new Date().toISOString();
+                await dexie.goal.update(goalToDelete.id, { deletedAt: now, updatedAt: now });
+                setGoalToDelete(null);
+                if (goalToUpdate?.id === goalToDelete.id) resetFields();
+            },
+            { success: "Goal archived", failure: "Could not archive the goal" },
+        );
+        if (!deleted) return;
     }
 
     async function deleteGoals() {
-        const now = new Date().toISOString();
-        await dexie.goal.bulkUpdate(ownGoals.filter(({ deletedAt }) => !deletedAt).map(({ id }) => ({ key: id, changes: { deletedAt: now, updatedAt: now } })));
-        resetFields();
+        const archivedCount = ownGoals.filter(({ deletedAt }) => !deletedAt).length;
+        const deleted = await withToast(
+            async () => {
+                const now = new Date().toISOString();
+                await dexie.goal.bulkUpdate(ownGoals.filter(({ deletedAt }) => !deletedAt).map(({ id }) => ({ key: id, changes: { deletedAt: now, updatedAt: now } })));
+                resetFields();
+            },
+            { success: "Goals archived", failure: "Could not archive goals", detail: `${archivedCount} goals moved to the archive.` },
+        );
+        if (!deleted) return;
     }
 
     return (
@@ -127,7 +156,6 @@ export default function GoalPage() {
                             <Flag className="text-accent-clay size-6 shrink-0" strokeWidth={1.5} />
                         </div>
                         <form onSubmit={submitGoal} className="space-y-4 sm:space-y-5">
-                            function function function function{" "}
                             <div>
                                 <label className="field-label" htmlFor="goal-title">
                                     The goal

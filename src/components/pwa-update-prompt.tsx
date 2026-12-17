@@ -15,11 +15,7 @@ export default function PwaUpdatePrompt({ visible, updating, onUpdate, onDismiss
 
     return (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-            <div
-                role="status"
-                aria-live="polite"
-                className={cn("border-paper/15 bg-ink/95 text-paper pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl border p-4 shadow-2xl backdrop-blur-xl", "sm:gap-4 sm:p-5")}
-            >
+            <div role="status" aria-live="polite" className={cn("border-paper/15 bg-ink/95 text-paper pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl border p-4 shadow-2xl backdrop-blur-xl", "sm:gap-4 sm:p-5")}>
                 <span className="border-paper/15 bg-paper/10 flex size-9 shrink-0 items-center justify-center rounded-full border sm:size-10">
                     <RefreshCw className={cn("size-4", updating && "animate-spin")} />
                 </span>

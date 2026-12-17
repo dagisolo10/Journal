@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useCurrentUser } from "@/hooks/custom/use-current-user";
+import { withToast } from "@/lib/feedback";
 import { dexie } from "@/lib/dexie/dexie";
 import { Entry } from "@/types/models";
 import { cn } from "cn";
@@ -41,13 +42,20 @@ export default function EntryPage() {
     async function submitEntry(e: SubmitEvent<HTMLFormElement>) {
         e.preventDefault();
         if (!currentUser) return;
-        const now = new Date().toISOString();
-        if (entryToUpdate) {
-            await dexie.entry.update(entryToUpdate.id, { updatedAt: now, content: payload.content, title: payload.title.trim() || undefined });
-            setEntryToUpdate(null);
-        } else {
-            await dexie.entry.add({ id: uuidv4(), createdAt: now, updatedAt: now, deletedAt: null, userId: currentUser.id, content: payload.content, title: payload.title.trim() || undefined });
-        }
+        const editing = !!entryToUpdate;
+        const saved = await withToast(
+            async () => {
+                const now = new Date().toISOString();
+                if (entryToUpdate) {
+                    await dexie.entry.update(entryToUpdate.id, { updatedAt: now, content: payload.content, title: payload.title.trim() || undefined });
+                    setEntryToUpdate(null);
+                } else {
+                    await dexie.entry.add({ id: uuidv4(), createdAt: now, updatedAt: now, deletedAt: null, userId: currentUser.id, content: payload.content, title: payload.title.trim() || undefined });
+                }
+            },
+            { success: editing ? "Entry updated" : "Entry saved", failure: editing ? "Could not update the entry" : "Could not save the entry" },
+        );
+        if (!saved) return;
         setPayload(DEFAULT_PAYLOAD);
     }
 
@@ -63,16 +71,29 @@ export default function EntryPage() {
 
     async function deleteEntry() {
         if (!entryToDelete) return;
-        const now = new Date().toISOString();
-        await dexie.entry.update(entryToDelete.id, { deletedAt: now, updatedAt: now });
-        setEntryToDelete(null);
-        if (entryToUpdate?.id === entryToDelete.id) resetFields();
+        const deleted = await withToast(
+            async () => {
+                const now = new Date().toISOString();
+                await dexie.entry.update(entryToDelete.id, { deletedAt: now, updatedAt: now });
+                setEntryToDelete(null);
+                if (entryToUpdate?.id === entryToDelete.id) resetFields();
+            },
+            { success: "Entry archived", failure: "Could not archive the entry" },
+        );
+        if (!deleted) return;
     }
 
     async function deleteEntries() {
-        const now = new Date().toISOString();
-        await dexie.entry.bulkUpdate(ownEntries.filter(({ deletedAt }) => !deletedAt).map(({ id }) => ({ key: id, changes: { deletedAt: now, updatedAt: now } })));
-        resetFields();
+        const archivedCount = ownEntries.filter(({ deletedAt }) => !deletedAt).length;
+        const deleted = await withToast(
+            async () => {
+                const now = new Date().toISOString();
+                await dexie.entry.bulkUpdate(ownEntries.filter(({ deletedAt }) => !deletedAt).map(({ id }) => ({ key: id, changes: { deletedAt: now, updatedAt: now } })));
+                resetFields();
+            },
+            { success: "Entries archived", failure: "Could not archive entries", detail: `${archivedCount} entries moved to the archive.` },
+        );
+        if (!deleted) return;
     }
     return (
         <>

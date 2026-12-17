@@ -10,32 +10,26 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentUser } from "@/hooks/custom/use-current-user";
+import { showToast, withToast } from "@/lib/feedback";
+import { cleanProfileName, JOURNAL_PLACEHOLDER_NAME } from "@/lib/journal";
+import { createClient } from "@/lib/supabase/client";
 import { cn } from "cn";
-import { Image as ImageIcon, UserRound } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { Image as ImageIcon, LogOut, UserRound } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { type FormEvent, useState } from "react";
 
-function ProfileForm({ name, onSave }: { name: string; onSave: (name: string) => Promise<void> }) {
+function ProfileForm({ name, onSave, onSignOut }: { name: string; onSave: (name: string) => Promise<void>; onSignOut: () => Promise<void> }) {
     const [value, setValue] = useState(name);
     const [saving, setSaving] = useState(false);
-    const [saved, setSaved] = useState(false);
 
-    useEffect(() => {
-        if (!saved) return;
-        const timeout = window.setTimeout(() => setSaved(false), 2000);
-        return () => window.clearTimeout(timeout);
-    }, [saved]);
-
+    const cleanedValue = cleanProfileName(value);
     const submit = async (e: FormEvent) => {
         e.preventDefault();
-        const trimmed = value.trim();
-        if (!trimmed) return;
+        if (!cleanedValue) return;
 
         setSaving(true);
-        setSaved(false);
-
         try {
-            await onSave(trimmed);
-            setSaved(true);
+            await withToast(() => onSave(cleanedValue), { success: "Name saved", failure: "Could not save your name", detail: "Your journal will sync when online." });
         } finally {
             setSaving(false);
         }
@@ -57,18 +51,26 @@ function ProfileForm({ name, onSave }: { name: string; onSave: (name: string) =>
                 <Label htmlFor="settings-name" className="field-label">
                     Name
                 </Label>
-                <Input id="settings-name" className="field mt-2" value={value} onChange={(e) => setValue(e.target.value)} placeholder="Your name" autoComplete="name" />
+                <Input id="settings-name" className="field mt-2" value={value} onChange={(e) => setValue(e.target.value)} placeholder="Your name" autoComplete="name" aria-invalid={value.trim() === JOURNAL_PLACEHOLDER_NAME} />
+                {value.trim() === JOURNAL_PLACEHOLDER_NAME && <p className="text-accent-clay mt-2 text-xs">Choose a name of your own instead of the placeholder.</p>}
             </div>
 
             <div className="flex items-center gap-3">
-                <Button type="submit" disabled={saving || !value.trim()} className="bg-paper text-ink hover:bg-paper/90 rounded-full px-5 font-semibold">
+                <Button type="submit" disabled={saving || !cleanedValue} className="bg-paper text-ink hover:bg-paper/90 rounded-full px-5 font-semibold">
                     {saving ? "Saving..." : "Save name"}
                 </Button>
-                {saved && (
-                    <span role="status" className="text-accent-forest text-xs">
-                        Saved
-                    </span>
-                )}
+            </div>
+
+            <div className="border-paper/10 flex items-center justify-between border-t pt-5">
+                <div>
+                    <p className="text-sm font-medium">Sign out</p>
+                    <p className="text-paper-muted mt-1 text-xs">Sign out of your cloud account.</p>
+                </div>
+
+                <Button type="button" variant="outline" onClick={onSignOut} className="rounded-full">
+                    <LogOut className="mr-2 size-4" />
+                    Sign out
+                </Button>
             </div>
         </form>
     );
@@ -149,7 +151,21 @@ function AtmosphereSection() {
 }
 
 export default function SettingsPage() {
+    const router = useRouter();
+    const supabase = createClient();
     const { currentUser, updateName } = useCurrentUser();
+
+    async function handleSignOut() {
+        try {
+            const { error } = await supabase.auth.signOut();
+            if (error) throw error;
+            showToast("Signed out", "Your journal is still saved on this device.", "success");
+            router.replace("/");
+        } catch (error) {
+            showToast("Could not sign out", "Please try again.", "error");
+            console.error("Sign out failed:", error);
+        }
+    }
 
     return (
         <div className="page animate-rise">
@@ -158,7 +174,7 @@ export default function SettingsPage() {
             <div className="mt-10 grid gap-5 sm:mt-14 lg:mt-20 lg:grid-cols-2">
                 <section className="panel animate-enter-delayed overflow-hidden p-5 sm:p-8">
                     {currentUser ? (
-                        <ProfileForm key={currentUser.name ?? ""} name={currentUser.name ?? ""} onSave={updateName} />
+                        <ProfileForm key={currentUser.name ?? "profile"} name={currentUser.name ?? ""} onSave={updateName} onSignOut={handleSignOut} />
                     ) : (
                         <div className="space-y-5">
                             <Skeleton className="h-9 w-40" />

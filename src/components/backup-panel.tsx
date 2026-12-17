@@ -4,45 +4,16 @@ import { Button } from "@/components/ui/button";
 import { isJournalBackup } from "@/lib/dexie/backup";
 import { exportBackup } from "@/lib/dexie/export";
 import { importBackup } from "@/lib/dexie/import";
-import { cn } from "cn";
+import { withToast } from "@/lib/feedback";
 import { Download, Upload } from "lucide-react";
-import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, useRef, useState } from "react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
-
-type BackupStatus = {
-    message: string;
-    kind: "success" | "error";
-};
 
 export default function BackupPanel() {
     const importInputRef = useRef<HTMLInputElement>(null);
     const [pendingImport, setPendingImport] = useState<File | null>(null);
     const [importing, setImporting] = useState(false);
-    const [backupStatus, setBackupStatus] = useState<BackupStatus | null>(null);
-
-    useEffect(() => {
-        if (!backupStatus) return;
-        const timeout = window.setTimeout(() => setBackupStatus(null), 5000);
-        return () => window.clearTimeout(timeout);
-    }, [backupStatus]);
-
-    const reportBackupError = (error: unknown) => {
-        setBackupStatus({
-            kind: "error",
-            message: error instanceof Error ? error.message : "Backup action failed.",
-        });
-    };
-
-    const handleExport = async () => {
-        setBackupStatus(null);
-
-        try {
-            await exportBackup();
-            setBackupStatus({ kind: "success", message: "Backup downloaded." });
-        } catch (error) {
-            reportBackupError(error);
-        }
-    };
+    const handleExport = async () => withToast(exportBackup, { success: "Backup downloaded", failure: "Could not export backup" });
 
     const handleImportChange = (e: ChangeEvent<HTMLInputElement>) => {
         const file = e.currentTarget.files?.[0];
@@ -50,7 +21,6 @@ export default function BackupPanel() {
 
         if (!file) return;
 
-        setBackupStatus(null);
         setPendingImport(file);
     };
 
@@ -59,27 +29,23 @@ export default function BackupPanel() {
         if (!file) return;
 
         setPendingImport(null);
-        setBackupStatus(null);
         setImporting(true);
 
         try {
-            const content = await file.text();
-            let parsed: unknown;
-
-            try {
-                parsed = JSON.parse(content);
-            } catch {
-                throw new Error("That file is not valid JSON.");
-            }
-
-            if (!isJournalBackup(parsed)) {
-                throw new Error("That file is not a supported Journal backup.");
-            }
-
-            await importBackup(parsed);
-            setBackupStatus({ kind: "success", message: "Backup imported." });
-        } catch (error) {
-            reportBackupError(error);
+            await withToast(
+                async () => {
+                    const content = await file.text();
+                    let parsed: unknown;
+                    try {
+                        parsed = JSON.parse(content);
+                    } catch {
+                        throw new Error("That file is not valid JSON.");
+                    }
+                    if (!isJournalBackup(parsed)) throw new Error("That file is not a supported Journal backup.");
+                    await importBackup(parsed);
+                },
+                { success: "Backup imported", failure: "Could not import backup", failureDetail: "Choose a valid Journal JSON backup and try again." },
+            );
         } finally {
             setImporting(false);
         }
@@ -108,12 +74,6 @@ export default function BackupPanel() {
                     {importing ? "Importing..." : "Import backup"}
                 </Button>
             </div>
-
-            {backupStatus && (
-                <p role="status" aria-live="polite" className={cn("text-xs leading-relaxed", backupStatus.kind === "success" ? "text-accent-forest" : "text-accent-clay")}>
-                    {backupStatus.message}
-                </p>
-            )}
 
             <AlertDialog
                 open={pendingImport !== null}

@@ -2,6 +2,7 @@
 
 import { useCurrentUser } from "@/hooks/custom/use-current-user";
 import { BACKGROUND_INTERVAL_OPTIONS, BACKGROUND_OPTIONS } from "@/lib/preferences";
+import { showToast } from "@/lib/feedback";
 import { cn } from "cn";
 import { createContext, useCallback, useContext, useEffect, type PropsWithChildren } from "react";
 
@@ -48,21 +49,21 @@ export function BackgroundProvider({ children }: PropsWithChildren) {
 
     const selectBackground = useCallback(
         (value: string) => {
-            void updatePreferences({ background: { imageId: value, autoCycle: false } }).catch(() => undefined);
+            void updatePreferences({ background: { imageId: value, autoCycle: false } }).catch(() => showToast("Could not save the background", "Your journal is still available on this device.", "error"));
         },
         [updatePreferences],
     );
 
     const setAutoCycle = useCallback(
         (value: boolean) => {
-            void updatePreferences({ background: { autoCycle: value } }).catch(() => undefined);
+            void updatePreferences({ background: { autoCycle: value } }).catch(() => showToast("Could not save that setting", "Please try again.", "error"));
         },
         [updatePreferences],
     );
 
     const setIntervalMs = useCallback(
         (value: number) => {
-            void updatePreferences({ background: { intervalMs: value } }).catch(() => undefined);
+            void updatePreferences({ background: { intervalMs: value } }).catch(() => showToast("Could not save that setting", "Please try again.", "error"));
         },
         [updatePreferences],
     );

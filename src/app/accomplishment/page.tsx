@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useCurrentUser } from "@/hooks/custom/use-current-user";
+import { withToast } from "@/lib/feedback";
 import { dexie } from "@/lib/dexie/dexie";
 import { Accomplishment } from "@/types/models";
 import { cn } from "cn";
@@ -48,13 +49,20 @@ export default function AccomplishmentPage() {
     async function submitAccomplishment(e: SubmitEvent<HTMLFormElement>) {
         e.preventDefault();
         if (!currentUser) return;
-        const now = new Date().toISOString();
-        if (accomplishmentToUpdate) {
-            await dexie.accomplishment.update(accomplishmentToUpdate.id, { goalId: payload.goalId, title: payload.title, description: payload.description || undefined, updatedAt: now });
-            setAccomplishmentToUpdate(null);
-        } else {
-            await dexie.accomplishment.add({ id: uuidv4(), userId: currentUser.id, createdAt: now, updatedAt: now, deletedAt: null, title: payload.title, goalId: payload.goalId, description: payload.description || undefined });
-        }
+        const editing = !!accomplishmentToUpdate;
+        const saved = await withToast(
+            async () => {
+                const now = new Date().toISOString();
+                if (accomplishmentToUpdate) {
+                    await dexie.accomplishment.update(accomplishmentToUpdate.id, { goalId: payload.goalId, title: payload.title, description: payload.description || undefined, updatedAt: now });
+                    setAccomplishmentToUpdate(null);
+                } else {
+                    await dexie.accomplishment.add({ id: uuidv4(), userId: currentUser.id, createdAt: now, updatedAt: now, deletedAt: null, title: payload.title, goalId: payload.goalId, description: payload.description || undefined });
+                }
+            },
+            { success: editing ? "Milestone updated" : "Milestone saved", failure: editing ? "Could not update the milestone" : "Could not save the milestone" },
+        );
+        if (!saved) return;
         setPayload(DEFAULT_PAYLOAD);
     }
 
@@ -70,16 +78,29 @@ export default function AccomplishmentPage() {
 
     async function deleteAccomplishment() {
         if (!accomplishmentToDelete) return;
-        const now = new Date().toISOString();
-        await dexie.accomplishment.update(accomplishmentToDelete.id, { deletedAt: now, updatedAt: now });
-        setAccomplishmentToDelete(null);
-        if (accomplishmentToUpdate?.id === accomplishmentToDelete.id) resetFields();
+        const deleted = await withToast(
+            async () => {
+                const now = new Date().toISOString();
+                await dexie.accomplishment.update(accomplishmentToDelete.id, { deletedAt: now, updatedAt: now });
+                setAccomplishmentToDelete(null);
+                if (accomplishmentToUpdate?.id === accomplishmentToDelete.id) resetFields();
+            },
+            { success: "Milestone archived", failure: "Could not archive the milestone" },
+        );
+        if (!deleted) return;
     }
 
     async function deleteAccomplishments() {
-        const now = new Date().toISOString();
-        await dexie.accomplishment.bulkUpdate(ownAccomplishments.filter(({ deletedAt }) => !deletedAt).map(({ id }) => ({ key: id, changes: { deletedAt: now, updatedAt: now } })));
-        resetFields();
+        const archivedCount = ownAccomplishments.filter(({ deletedAt }) => !deletedAt).length;
+        const deleted = await withToast(
+            async () => {
+                const now = new Date().toISOString();
+                await dexie.accomplishment.bulkUpdate(ownAccomplishments.filter(({ deletedAt }) => !deletedAt).map(({ id }) => ({ key: id, changes: { deletedAt: now, updatedAt: now } })));
+                resetFields();
+            },
+            { success: "Milestones archived", failure: "Could not archive milestones", detail: `${archivedCount} milestones moved to the archive.` },
+        );
+        if (!deleted) return;
     }
 
     const groups = ownGoals.map((goal) => ({ goal, items: filteredAccomplishments.filter((item) => item.goalId === goal.id) })).filter((group) => group.items.length);

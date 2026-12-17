@@ -3,12 +3,20 @@ import EmptyState from "@/components/empty-state";
 import { HomeListSkeleton } from "@/components/loading-skeletons";
 import { useCurrentUser } from "@/hooks/custom/use-current-user";
 import { dexie } from "@/lib/dexie/dexie";
+import { createClient } from "@/lib/supabase/client";
+import { showToast } from "@/lib/feedback";
+import { User } from "@supabase/supabase-js";
 import { cn } from "cn";
 import { format } from "date-fns";
 import { useLiveQuery } from "dexie-react-hooks";
 import { ArrowUpRight, BookOpenText, Flag, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+
 export default function Home() {
+    const supabase = createClient();
+    const [user, setUser] = useState<User | null>(null);
+
     const { currentUser } = useCurrentUser();
 
     const entries = useLiveQuery(() => dexie.entry.toArray());
@@ -27,6 +35,29 @@ export default function Home() {
         { href: "/accomplishment", number: "03", title: "Milestones", subtitle: "Proof of movement", description: "Every step forward, collected in one place.", icon: Sparkles, count: ownAccomplishments.length },
     ];
 
+    async function handleGoogleSignIn() {
+        try {
+            const redirectTo = `${window.location.origin}/auth/callback`;
+            const { error } = await supabase.auth.signInWithOAuth({
+                provider: "google",
+                options: { redirectTo },
+            });
+            if (error) throw error;
+        } catch (error) {
+            console.error("Google sign-in failed:", error);
+            showToast("Could not start Google sign-in", "Check your connection and try again.", "error");
+        }
+    }
+
+    useEffect(() => {
+        async function checkUser() {
+            const data = await supabase.auth.getUser();
+            setUser(data.data.user);
+        }
+
+        void checkUser();
+    }, [supabase]);
+
     return (
         <div className="page animate-rise">
             <section className="animate-enter grid gap-10 lg:min-h-[52vh] lg:grid-cols-[1.4fr_0.6fr] lg:items-center lg:gap-12">
@@ -35,14 +66,25 @@ export default function Home() {
                         <span className="font-britney text-accent-clay text-sm font-black">✦</span> <span className="editorial-kicker text-paper-muted">{currentUser?.name ? `A journal for ${currentUser.name}` : "A private journal"}</span>
                     </div>
                     <h1 className="font-britney text-[clamp(3rem,14vw,9rem)] leading-[0.86] font-black tracking-[-0.045em] text-balance">
-                        Keep what <br /> <span>matters.</span>
+                        Keep what <br /> matters.
                     </h1>
                     <p className="text-paper-muted mt-6 max-w-lg text-base leading-relaxed font-light sm:mt-8 sm:text-lg">
                         A small, private space for the things you want to remember — the goals you are chasing, the steps you have taken, and the words in between.
                     </p>
-                    <Link href="/entry" className="bg-ink/50 group mt-8 inline-flex min-h-11 items-center gap-3 rounded-full border px-6 py-3 text-sm font-semibold transition-all hover:shadow-lg active:scale-[0.99] sm:mt-10">
-                        Write something <ArrowUpRight className="group-hover:text-paper text-paper-muted size-4 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
-                    </Link>
+
+                    <div className="flex items-center gap-4">
+                        <Link href="/entry" className="bg-ink/50 group mt-8 inline-flex min-h-11 items-center gap-3 rounded-full border px-6 py-3 text-sm font-semibold transition-all hover:shadow-lg active:scale-[0.99] sm:mt-10">
+                            Write something <ArrowUpRight className="group-hover:text-paper text-paper-muted size-4 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
+                        </Link>
+                        {!user && (
+                            <button
+                                onClick={handleGoogleSignIn}
+                                className="bg-paper group text-ink mt-8 inline-flex min-h-11 items-center gap-3 rounded-full border px-6 py-3 text-sm font-semibold transition-all hover:shadow-lg active:scale-[0.99] sm:mt-10"
+                            >
+                                Sign in <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
+                            </button>
+                        )}
+                    </div>
                 </div>
                 <div className="animate-enter-delayed lg:justify-self-end">
                     <div className="bg-ink/45 border-paper/15 relative w-full max-w-sm rounded-[28px] border p-6 backdrop-blur-xl sm:rounded-[32px] sm:p-8">
@@ -51,7 +93,7 @@ export default function Home() {
                         </span>
                         <p className="font-britney-medium relative text-2xl leading-snug sm:text-3xl">The days will pass either way. At least leave a trace.</p>
                         <div className="border-paper/10 mt-8 flex items-center gap-3 border-t pt-5">
-                            <span className="h-px flex-1 bg-paper/15" /> <span className="text-paper-muted text-[10px] font-medium tracking-[0.2em] uppercase">Today&apos;s reminder</span>
+                            <span className="bg-paper/15 h-px flex-1" /> <span className="text-paper-muted text-[10px] font-medium tracking-[0.2em] uppercase">Today&apos;s reminder</span>
                         </div>
                     </div>
                 </div>
