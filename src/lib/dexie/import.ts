@@ -3,7 +3,7 @@
 import type { JournalBackup } from "@/lib/dexie/backup";
 import { isDateString, isJournalBackup } from "@/lib/dexie/backup";
 import { dexie } from "@/lib/dexie/dexie";
-import { JOURNAL_USER_ID } from "@/lib/journal";
+import { cleanProfileName, JOURNAL_USER_ID } from "@/lib/journal";
 import type { Accomplishment, Entry, Goal, User } from "@/types/models";
 import { isAfter } from "date-fns";
 
@@ -62,17 +62,23 @@ async function syncUser(backedUp?: User) {
 
     const incomingPreferencesAt = backedUp.preferencesUpdatedAt ?? backedUp.updatedAt;
     const currentPreferencesAt = existing?.preferencesUpdatedAt ?? existing?.updatedAt;
-    const preferencesWins = !isDateString(currentPreferencesAt) || isAfter(incomingPreferencesAt, currentPreferencesAt);
+    const preferencesWins = backedUp.preferences !== undefined && (!isDateString(currentPreferencesAt) || isAfter(incomingPreferencesAt, currentPreferencesAt));
+
+    const backedUpName = cleanProfileName(backedUp.name);
+    const existingName = cleanProfileName(existing?.name);
+    const nextName = profileWins ? (backedUpName ?? existingName) : (existingName ?? backedUpName);
+    const nextUpdatedAt = profileWins ? incomingProfileAt : (currentProfileAt ?? FALLBACK_USER.updatedAt);
+    const nextPreferences = preferencesWins ? backedUp.preferences : existing?.preferences;
+    const nextPreferencesUpdatedAt = preferencesWins ? incomingPreferencesAt : (currentPreferencesAt ?? FALLBACK_USER.preferencesUpdatedAt);
 
     await dexie.user.put({
         ...FALLBACK_USER,
-        ...existing,
-        ...backedUp,
         id: JOURNAL_USER_ID,
-        name: profileWins ? backedUp.name : existing?.name,
-        preferences: preferencesWins ? backedUp.preferences : existing?.preferences,
-        updatedAt: profileWins ? incomingProfileAt : currentProfileAt ?? FALLBACK_USER.updatedAt,
-        preferencesUpdatedAt: preferencesWins ? incomingPreferencesAt : currentPreferencesAt ?? FALLBACK_USER.preferencesUpdatedAt,
+        ...(nextName ? { name: nextName } : {}),
+        ...(existing?.cloudUserId ? { cloudUserId: existing.cloudUserId } : {}),
+        ...(nextPreferences !== undefined ? { preferences: nextPreferences } : {}),
+        updatedAt: isDateString(nextUpdatedAt) ? nextUpdatedAt : FALLBACK_USER.updatedAt,
+        preferencesUpdatedAt: isDateString(nextPreferencesUpdatedAt) ? nextPreferencesUpdatedAt : FALLBACK_USER.preferencesUpdatedAt,
     });
 }
 

@@ -5,7 +5,7 @@ import { BACKUP_VERSION } from "@/lib/dexie/backup";
 import { dexie } from "@/lib/dexie/dexie";
 
 export async function exportBackup() {
-    const users = await dexie.user.toArray();
+    const users = (await dexie.user.toArray()).map(({ cloudUserId: _cloudUserId, ...user }) => user);
     const goals = await dexie.goal.toArray();
     const entries = await dexie.entry.toArray();
     const accomplishments = await dexie.accomplishment.toArray();

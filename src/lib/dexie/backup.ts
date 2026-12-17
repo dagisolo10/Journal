@@ -39,7 +39,7 @@ function isArrayOf<T>(value: unknown, check: (item: unknown) => item is T): valu
 }
 
 function isBackgroundPreferences(value: unknown): boolean {
-    return isRecord(value) && typeof value.autoCycle === "boolean" && isRequiredString(value.imageId) && typeof value.intervalMs === "number" && Number.isFinite(value.intervalMs);
+    return isRecord(value) && typeof value.autoCycle === "boolean" && isRequiredString(value.imageId) && typeof value.intervalMs === "number" && Number.isFinite(value.intervalMs) && value.intervalMs > 0;
 }
 
 function isUserPreferences(value: unknown): boolean {
@@ -52,6 +52,7 @@ function isUser(value: unknown): value is User {
         isRequiredString(value.id) &&
         isDateString(value.updatedAt) &&
         isOptionalString(value.name) &&
+        isOptionalString(value.cloudUserId) &&
         (value.preferences === undefined || isUserPreferences(value.preferences)) &&
         (value.preferencesUpdatedAt === undefined || isDateString(value.preferencesUpdatedAt))
     );

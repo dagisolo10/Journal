@@ -1,0 +1,15 @@
+"use client";
+
+import { dexie } from "@/lib/dexie/dexie";
+import { JOURNAL_SYNC_OWNER_EVENT, JOURNAL_SYNC_OWNER_KEY } from "@/lib/journal";
+
+export async function clearLocalJournal() {
+    await dexie.transaction("rw", dexie.user, dexie.goal, dexie.entry, dexie.accomplishment, async () => {
+        await Promise.all([dexie.user.clear(), dexie.goal.clear(), dexie.entry.clear(), dexie.accomplishment.clear()]);
+    });
+
+    if (typeof window === "undefined") return;
+
+    window.localStorage.removeItem(JOURNAL_SYNC_OWNER_KEY);
+    window.dispatchEvent(new Event(JOURNAL_SYNC_OWNER_EVENT));
+}

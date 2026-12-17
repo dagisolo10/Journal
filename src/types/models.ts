@@ -16,6 +16,7 @@ export interface User {
     id: string;
     name?: string;
     updatedAt: string;
+    cloudUserId?: string;
     preferences?: UserPreferences;
     preferencesUpdatedAt?: string;
 }
