@@ -1,10 +1,10 @@
 "use client";
 
 import { cn } from "cn";
-import { Archive, BookOpenText, Flag, Settings2, Sparkles } from "lucide-react";
+import { Archive, BookOpenText, Flag, Menu, Settings2, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { PropsWithChildren } from "react";
+import { type PropsWithChildren, useEffect, useState } from "react";
 import { BackgroundProvider } from "./bg-switch";
 
 const navItems = [
@@ -25,6 +25,18 @@ function JournalMark() {
 
 export default function AppShell({ children }: PropsWithChildren) {
     const pathname = usePathname();
+    const [menuOpen, setMenuOpen] = useState(false);
+
+    useEffect(() => {
+        if (!menuOpen) return;
+
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setMenuOpen(false);
+        };
+
+        window.addEventListener("keydown", closeOnEscape);
+        return () => window.removeEventListener("keydown", closeOnEscape);
+    }, [menuOpen]);
 
     return (
         <BackgroundProvider>
@@ -53,31 +65,52 @@ export default function AppShell({ children }: PropsWithChildren) {
                         </nav>
 
                         <div className="ml-auto flex items-center md:hidden">
-                            <Link href="/entry" aria-label="New entry">
-                                <span className="border-paper/15 bg-ink/60 hover:bg-paper/10 flex size-10 items-center justify-center rounded-full border transition-colors active:scale-[0.98]">
-                                    <BookOpenText className="size-4" />
-                                </span>
-                            </Link>
+                            <button
+                                type="button"
+                                aria-expanded={menuOpen}
+                                aria-controls="mobile-journal-nav"
+                                onClick={() => setMenuOpen((open) => !open)}
+                                aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+                                className="border-paper/15 bg-ink/60 hover:bg-paper/10 flex size-10 items-center justify-center rounded-full border transition-colors active:scale-[0.98]"
+                            >
+                                {menuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
+                            </button>
                         </div>
                     </div>
 
-                    <nav aria-label="Journal sections" className="border-paper/10 border-t px-2 py-2 md:hidden">
-                        <div className="mx-auto grid max-w-350 grid-cols-5 gap-1">
-                            {navItems.map(({ href, label, icon: Icon }) => (
-                                <Link
-                                    key={href}
-                                    href={href}
-                                    className={cn(
-                                        "flex min-h-10 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-[10px] font-semibold tracking-wide transition-colors",
-                                        pathname === href ? "bg-paper/10 text-paper" : "text-paper-muted hover:bg-paper/5 hover:text-paper",
-                                    )}
-                                >
-                                    <Icon className="size-3.5 shrink-0" strokeWidth={1.8} />
-                                    <span className="truncate">{label}</span>
-                                </Link>
-                            ))}
-                        </div>
-                    </nav>
+                    <div
+                        id="mobile-journal-nav"
+                        className={cn(
+                            "border-paper/10 bg-ink/95 absolute inset-x-0 top-full origin-top overflow-hidden border-b shadow-2xl backdrop-blur-xl transition-[max-height,opacity,transform] duration-300 ease-out md:hidden",
+                            menuOpen ? "max-h-[70vh] translate-y-0 opacity-100" : "pointer-events-none max-h-0 -translate-y-2 opacity-0",
+                        )}
+                    >
+                        <nav aria-label="Journal sections" aria-hidden={!menuOpen}>
+                            <ul className="mx-auto flex max-w-350 flex-col gap-1 px-4 py-3 sm:px-8 lg:px-14">
+                                {navItems.map(({ href, label, index, icon: Icon }, itemIndex) => (
+                                    <li key={href}>
+                                        <Link
+                                            href={href}
+                                            tabIndex={menuOpen ? 0 : -1}
+                                            style={{ transitionDelay: menuOpen ? `${itemIndex * 35}ms` : "0ms" }}
+                                            onClick={() => setMenuOpen(false)}
+                                            className={cn(
+                                                "flex min-h-12 items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold tracking-wide transition-all duration-200",
+                                                menuOpen ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0",
+                                                pathname === href ? "bg-paper/10 text-paper" : "text-paper-muted hover:bg-paper/5 hover:text-paper",
+                                            )}
+                                        >
+                                            <span className="border-paper/15 bg-paper/10 flex size-8 shrink-0 items-center justify-center rounded-full border">
+                                                <Icon className="size-4" strokeWidth={1.8} />
+                                            </span>
+                                            <span className="flex-1">{label}</span>
+                                            <span className="text-paper-muted/60 text-[10px] tracking-[0.2em]">{index}</span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        </nav>
+                    </div>
                 </header>
 
                 <main className="flex-1">{children}</main>
