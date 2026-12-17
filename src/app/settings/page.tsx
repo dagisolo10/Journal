@@ -13,14 +13,16 @@ import { useCurrentUser } from "@/hooks/custom/use-current-user";
 import { showToast, withToast } from "@/lib/feedback";
 import { cleanProfileName, JOURNAL_PLACEHOLDER_NAME } from "@/lib/journal";
 import { createClient } from "@/lib/supabase/client";
+import { syncJournal } from "@/lib/sync/journal-sync";
 import { cn } from "cn";
-import { Image as ImageIcon, LogOut, UserRound } from "lucide-react";
+import { Image as ImageIcon, LogOut, RefreshCw, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
-function ProfileForm({ name, onSave, onSignOut }: { name: string; onSave: (name: string) => Promise<void>; onSignOut: () => Promise<void> }) {
+function ProfileForm({ name, onSave, onSignOut, onSync }: { name: string; onSave: (name: string) => Promise<void>; onSignOut: () => Promise<void>; onSync: () => Promise<void> }) {
     const [value, setValue] = useState(name);
     const [saving, setSaving] = useState(false);
+    const [syncing, setSyncing] = useState(false);
 
     const cleanedValue = cleanProfileName(value);
     const submit = async (e: FormEvent) => {
@@ -61,7 +63,32 @@ function ProfileForm({ name, onSave, onSignOut }: { name: string; onSave: (name:
                 </Button>
             </div>
 
-            <div className="border-paper/10 flex items-center justify-between border-t pt-5">
+            <div className="border-paper/10 flex items-center justify-between gap-4 border-t pt-5">
+                <div>
+                    <p className="text-sm font-medium">Cloud sync</p>
+                    <p className="text-paper-muted mt-1 text-xs">Pull and push the latest changes now.</p>
+                </div>
+
+                <Button
+                    type="button"
+                    variant="outline"
+                    disabled={syncing}
+                    onClick={async () => {
+                        setSyncing(true);
+                        try {
+                            await onSync();
+                        } finally {
+                            setSyncing(false);
+                        }
+                    }}
+                    className="rounded-full"
+                >
+                    <RefreshCw className={cn("mr-2 size-4", syncing && "animate-spin")} />
+                    {syncing ? "Syncing..." : "Sync now"}
+                </Button>
+            </div>
+
+            <div className="border-paper/10 flex items-center justify-between gap-4 border-t pt-5">
                 <div>
                     <p className="text-sm font-medium">Sign out</p>
                     <p className="text-paper-muted mt-1 text-xs">Sign out of your cloud account.</p>
@@ -167,6 +194,31 @@ export default function SettingsPage() {
         }
     }
 
+    async function handleSync() {
+        try {
+            const { data, error } = await supabase.auth.getUser();
+            if (error) throw error;
+            if (!data.user) {
+                showToast("Sign in to sync", "Cloud sync needs a signed-in account.", "warning");
+                return;
+            }
+
+            await withToast(() => syncJournal(data.user.id), {
+                success: "Journal synced",
+                failure: "Could not sync journal",
+                detail: "Your local and cloud journals were checked.",
+            });
+        } catch (error) {
+            if (error instanceof Error && error.message === "JOURNAL_ACCOUNT_MISMATCH") {
+                showToast("This journal belongs to another account", "Sign in with the account already linked to this device.", "error");
+                router.replace("/account-mismatch");
+                return;
+            }
+            console.error("Manual sync failed:", error);
+            showToast("Could not sync journal", "Check your connection and try again.", "error");
+        }
+    }
+
     return (
         <div className="page animate-rise">
             <PageIntro number="04" eyebrow="Settings" title="Made yours." description="Your name, your atmosphere, and a safe copy of everything you have written." />
@@ -174,7 +226,7 @@ export default function SettingsPage() {
             <div className="mt-10 grid gap-5 sm:mt-14 lg:mt-20 lg:grid-cols-2">
                 <section className="panel animate-enter-delayed overflow-hidden p-5 sm:p-8">
                     {currentUser ? (
-                        <ProfileForm key={currentUser.name ?? "profile"} name={currentUser.name ?? ""} onSave={updateName} onSignOut={handleSignOut} />
+                        <ProfileForm key={currentUser.name ?? "profile"} name={currentUser.name ?? ""} onSave={updateName} onSignOut={handleSignOut} onSync={handleSync} />
                     ) : (
                         <div className="space-y-5">
                             <Skeleton className="h-9 w-40" />
