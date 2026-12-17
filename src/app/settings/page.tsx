@@ -1,9 +1,9 @@
 "use client";
 
+import { useTourAuth } from "@/components/app-tour";
 import BackupPanel from "@/components/backup-panel";
 import { useBackground } from "@/components/bg-switch";
 import PageIntro from "@/components/page-intro";
-import { useTourAuth } from "@/components/app-tour";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -95,7 +95,7 @@ function JournalDataResetPanel() {
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                     <div className="min-w-0 flex-1">
                         <Label htmlFor="reset-confirmation" className="field-label">
-                            Type DELETE JOURNAL DATA to confirm
+                            Type <span className="text-accent-clay">&apos;{RESET_CONFIRMATION}&apos;</span> to confirm
                         </Label>
                         <Input id="reset-confirmation" className="field mt-2" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="off" disabled={resetting} />
                     </div>
