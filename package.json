@@ -8,8 +8,8 @@
         "format": "prettier --write .",
         "gen": "bun x prisma generate",
         "sw:dev": "node scripts/build-service-worker.mjs --dev",
-        "build": "next build && node scripts/build-service-worker.mjs",
-        "dev": "node scripts/build-service-worker.mjs --dev && next dev"
+        "dev": "node scripts/build-service-worker.mjs --dev && next dev",
+        "build": "prisma generate && next build && node scripts/build-service-worker.mjs"
     },
     "dependencies": {
         "@base-ui/react": "^1.9.0",
