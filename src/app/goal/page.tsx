@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useCurrentUser } from "@/hooks/custom/use-current-user";
 import { dexie } from "@/lib/dexie/dexie";
 import { withToast } from "@/lib/feedback";
+import { JOURNAL_TOUR_ACTION_EVENT } from "@/lib/journal";
 import { Goal, GoalPayload } from "@/types/models";
 import { cn } from "cn";
 import { format } from "date-fns";
@@ -65,6 +66,7 @@ export default function GoalPage() {
         );
         if (!saved) return;
         setGoalPayload(DEFAULT_GOAL);
+        if (!editing) window.dispatchEvent(new CustomEvent(JOURNAL_TOUR_ACTION_EVENT, { detail: "goal-saved" }));
     }
 
     function selectGoalToEdit(goal: Goal) {
@@ -160,7 +162,7 @@ export default function GoalPage() {
                                 <label className="field-label" htmlFor="goal-title">
                                     The goal
                                 </label>
-                                <Input id="goal-title" className="field font-britney text-xl!" value={goalPayload.title} onChange={(e) => setGoalPayload((current) => ({ ...current, title: e.target.value }))} placeholder="I want to..." />
+                                <Input id="goal-title" data-tour-target="tour-goal-title" className="field font-britney text-xl!" value={goalPayload.title} onChange={(e) => setGoalPayload((current) => ({ ...current, title: e.target.value }))} placeholder="I want to..." />
                             </div>
                             <div>
                                 <label className="field-label" htmlFor="goal-description">
@@ -168,6 +170,7 @@ export default function GoalPage() {
                                 </label>
                                 <Textarea
                                     id="goal-description"
+                                    data-tour-target="tour-goal-description"
                                     className="field min-h-28 px-5! py-4! leading-relaxed"
                                     value={goalPayload.description}
                                     onChange={(e) => setGoalPayload((current) => ({ ...current, description: e.target.value }))}
@@ -175,7 +178,7 @@ export default function GoalPage() {
                                 />
                             </div>
                             <div className="flex flex-wrap items-center gap-3 pt-1">
-                                <Button type="submit" disabled={!goalPayload.title.trim() || !currentUser} variant={"outline"} className="rounded-full px-5">
+                                <Button type="submit" data-tour-target="tour-goal-save" disabled={!goalPayload.title.trim() || !currentUser} variant={"outline"} className="rounded-full px-5">
                                     {goalToUpdate ? "Save changes" : "Set this goal"} {!goalToUpdate && <Plus className="size-4" />}
                                 </Button>
                                 {goalToUpdate && (

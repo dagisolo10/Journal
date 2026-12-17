@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useCurrentUser } from "@/hooks/custom/use-current-user";
 import { withToast } from "@/lib/feedback";
 import { dexie } from "@/lib/dexie/dexie";
+import { JOURNAL_TOUR_ACTION_EVENT } from "@/lib/journal";
 import { Entry } from "@/types/models";
 import { cn } from "cn";
 import { format } from "date-fns";
@@ -57,6 +58,7 @@ export default function EntryPage() {
         );
         if (!saved) return;
         setPayload(DEFAULT_PAYLOAD);
+        if (!editing) window.dispatchEvent(new CustomEvent(JOURNAL_TOUR_ACTION_EVENT, { detail: "entry-saved" }));
     }
 
     function selectEntryToEdit(entry: Entry) {
@@ -134,7 +136,7 @@ export default function EntryPage() {
                                 <label className="field-label" htmlFor="entry-title">
                                     Title — if you like
                                 </label>
-                                <Input id="entry-title" className="field font-britney text-lg!" value={payload.title} onChange={(e) => setPayload((current) => ({ ...current, title: e.target.value }))} placeholder="An untitled thought..." />
+                                <Input id="entry-title" data-tour-target="tour-entry-title" className="field font-britney text-lg!" value={payload.title} onChange={(e) => setPayload((current) => ({ ...current, title: e.target.value }))} placeholder="An untitled thought..." />
                             </div>
                             <div>
                                 <label className="field-label" htmlFor="entry-content">
@@ -143,6 +145,7 @@ export default function EntryPage() {
                                 <Textarea
                                     required
                                     id="entry-content"
+                                    data-tour-target="tour-entry-content"
                                     value={payload.content}
                                     placeholder="What is on your mind today?"
                                     className="field min-h-56 rounded-2xl px-5 py-4 text-[15px] leading-7"
@@ -150,7 +153,7 @@ export default function EntryPage() {
                                 />
                             </div>
                             <div className="flex flex-wrap items-center gap-3 pt-1">
-                                <Button type="submit" variant={"outline"} className="rounded-full px-5" disabled={!payload.content.trim() || !currentUser}>
+                                <Button type="submit" data-tour-target="tour-entry-save" variant={"outline"} className="rounded-full px-5" disabled={!payload.content.trim() || !currentUser}>
                                     {entryToUpdate ? "Save changes" : "Keep this entry"} {!entryToUpdate && <Plus className="size-4" />}
                                 </Button>
                                 {entryToUpdate && (

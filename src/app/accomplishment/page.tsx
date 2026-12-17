@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useCurrentUser } from "@/hooks/custom/use-current-user";
 import { withToast } from "@/lib/feedback";
 import { dexie } from "@/lib/dexie/dexie";
+import { JOURNAL_TOUR_ACTION_EVENT } from "@/lib/journal";
 import { Accomplishment } from "@/types/models";
 import { cn } from "cn";
 import { format } from "date-fns";
@@ -64,6 +65,7 @@ export default function AccomplishmentPage() {
         );
         if (!saved) return;
         setPayload(DEFAULT_PAYLOAD);
+        if (!editing) window.dispatchEvent(new CustomEvent(JOURNAL_TOUR_ACTION_EVENT, { detail: "milestone-saved" }));
     }
 
     function selectAccomplishmentToEdit(accomplishment: Accomplishment) {
@@ -177,7 +179,7 @@ export default function AccomplishmentPage() {
                                     items={ownGoals.map(({ id, title }) => ({ label: title, value: id }))}
                                     onValueChange={(value) => typeof value === "string" && setPayload((current) => ({ ...current, goalId: value }))}
                                 >
-                                    <SelectTrigger id="accomplishment-goal" className="field h-auto! w-full py-3!">
+                                    <SelectTrigger id="accomplishment-goal" data-tour-target="tour-milestone-goal" className="field h-auto! w-full py-3!">
                                         <SelectValue placeholder="Choose a goal..." />
                                     </SelectTrigger>
                                     <SelectContent alignItemWithTrigger={false} className="bg-ink">
@@ -198,6 +200,7 @@ export default function AccomplishmentPage() {
                                 <Input
                                     value={payload.title}
                                     id="accomplishment-title"
+                                    data-tour-target="tour-milestone-title"
                                     placeholder="A step I am proud of..."
                                     className="field font-britney text-lg"
                                     onChange={(e) => setPayload((current) => ({ ...current, title: e.target.value }))}
@@ -216,7 +219,7 @@ export default function AccomplishmentPage() {
                                 />
                             </div>
                             <div className="flex flex-wrap items-center gap-3 pt-1">
-                                <Button type="submit" disabled={!payload.title.trim() || !payload.goalId || !currentUser} variant={"outline"} className="rounded-full px-5">
+                                <Button type="submit" data-tour-target="tour-milestone-save" disabled={!payload.title.trim() || !payload.goalId || !currentUser} variant={"outline"} className="rounded-full px-5">
                                     {accomplishmentToUpdate ? "Save changes" : "Mark it down"} {!accomplishmentToUpdate && <Plus className="size-4" />}
                                 </Button>
                                 {accomplishmentToUpdate && (

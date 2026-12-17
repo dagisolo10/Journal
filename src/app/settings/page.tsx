@@ -12,15 +12,36 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentUser } from "@/hooks/custom/use-current-user";
 import { clearLocalJournalData } from "@/lib/dexie/clear";
 import { showToast, withToast } from "@/lib/feedback";
-import { cleanProfileName, JOURNAL_PLACEHOLDER_NAME, JOURNAL_RESET_PENDING_KEY } from "@/lib/journal";
+import { cleanProfileName, JOURNAL_PLACEHOLDER_NAME, JOURNAL_RESET_PENDING_KEY, JOURNAL_START_TOUR_EVENT } from "@/lib/journal";
 import { createClient } from "@/lib/supabase/client";
 import { syncJournal, withJournalSyncPaused } from "@/lib/sync/journal-sync";
 import { cn } from "cn";
-import { Image as ImageIcon, LogOut, RefreshCw, UserRound } from "lucide-react";
+import { Compass, Image as ImageIcon, LogOut, RefreshCw, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
 const RESET_CONFIRMATION = "DELETE JOURNAL DATA";
+
+function TourSection() {
+    return (
+        <section className="panel animate-enter-delayed overflow-hidden p-5 sm:p-8">
+            <div className="flex h-full flex-col justify-between gap-6">
+                <div className="flex items-start gap-3">
+                    <span className="border-paper/15 bg-paper/10 flex size-9 shrink-0 items-center justify-center rounded-full border">
+                        <Compass className="size-4" />
+                    </span>
+                    <div>
+                        <h2 className="font-britney-bold text-xl">Take a tour</h2>
+                        <p className="text-paper-muted mt-1 text-xs leading-relaxed">A quick introduction to entries, goals, milestones, and the rest of the journal.</p>
+                    </div>
+                </div>
+                <Button type="button" variant="outline" className="w-fit rounded-full" onClick={() => window.dispatchEvent(new Event(JOURNAL_START_TOUR_EVENT))}>
+                    Start the tour
+                </Button>
+            </div>
+        </section>
+    );
+}
 
 function JournalDataResetPanel() {
     const [confirmation, setConfirmation] = useState("");
@@ -293,7 +314,7 @@ export default function SettingsPage() {
             <PageIntro number="04" eyebrow="Settings" title="Made yours." description="Your name, your atmosphere, and a safe copy of everything you have written." />
 
             <div className="mt-10 grid gap-5 sm:mt-14 lg:mt-20 lg:grid-cols-2">
-                <section className="panel animate-enter-delayed overflow-hidden p-5 sm:p-8">
+                <section data-tour-target="tour-settings-profile" className="panel animate-enter-delayed overflow-hidden p-5 sm:p-8">
                     {currentUser ? (
                         <ProfileForm key={currentUser.name ?? "profile"} name={currentUser.name ?? ""} onSave={updateName} onSignOut={handleSignOut} onSync={handleSync} />
                     ) : (
@@ -308,6 +329,8 @@ export default function SettingsPage() {
                 <section className="panel animate-enter-delayed overflow-hidden p-5 sm:p-8">
                     <AtmosphereSection />
                 </section>
+
+                <TourSection />
 
                 <section className="panel animate-enter-delayed overflow-hidden p-5 sm:p-8 lg:col-span-2">
                     <BackupPanel />

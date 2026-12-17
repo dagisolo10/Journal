@@ -128,7 +128,9 @@ export default function ArchivePage() {
 
     return (
         <div className="page animate-rise">
-            <PageIntro number="05" eyebrow="Archive" title="Things set aside." description="Restore something you archived, or delete it permanently when you are sure." />
+            <div data-tour-target="tour-archive-intro">
+                <PageIntro number="05" eyebrow="Archive" title="Things set aside." description="Restore something you archived, or delete it permanently when you are sure." />
+            </div>
 
             <div className="mt-10 grid gap-5 sm:mt-14 lg:mt-20">
                 {isLoading ? (
