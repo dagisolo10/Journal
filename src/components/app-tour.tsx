@@ -2,12 +2,40 @@
 
 import { Button } from "@/components/ui/button";
 import { JOURNAL_START_TOUR_EVENT, JOURNAL_TOUR_ACTION_EVENT } from "@/lib/journal";
+import { createClient } from "@/lib/supabase/client";
 import { cn } from "cn";
 import { ArrowLeft, ArrowRight, BookOpenText, Flag, Home, Settings2, Sparkles, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 const TOUR_KEY = "journal:tour-completed-v1";
+
+export function useTourAuth() {
+    const [auth, setAuth] = useState({ ready: false, signedIn: false });
+
+    useEffect(() => {
+        let active = true;
+        let authChanged = false;
+        const supabase = createClient();
+        const {
+            data: { subscription },
+        } = supabase.auth.onAuthStateChange((_event, session) => {
+            authChanged = true;
+            setAuth({ ready: true, signedIn: !!session?.user });
+        });
+
+        void supabase.auth.getSession().then(({ data: { session } }) => {
+            if (active && !authChanged) setAuth({ ready: true, signedIn: !!session?.user });
+        });
+
+        return () => {
+            active = false;
+            subscription.unsubscribe();
+        };
+    }, []);
+
+    return auth;
+}
 
 type TourStep = { href: string; title: string; description: string; icon: typeof Home; target?: string; advanceOn?: string };
 
@@ -112,15 +140,17 @@ export default function AppTour() {
     const [open, setOpen] = useState(false);
     const [ready, setReady] = useState(false);
     const [stepIndex, setStepIndex] = useState(0);
-    const [spotlight, setSpotlight] = useState<{ target: string; top: number; left: number; width: number; height: number; placePanelAbove: boolean } | null>(null);
+    const { ready: authReady, signedIn } = useTourAuth();
+    const [spotlight, setSpotlight] = useState<{ target: string; top: number; left: number; width: number; height: number } | null>(null);
 
     useEffect(() => {
+        if (!authReady) return;
         const frame = window.requestAnimationFrame(() => {
-            setOpen(window.localStorage.getItem(TOUR_KEY) !== "true");
             setReady(true);
+            setOpen(signedIn && window.localStorage.getItem(TOUR_KEY) !== "true");
         });
         return () => window.cancelAnimationFrame(frame);
-    }, []);
+    }, [authReady, signedIn]);
 
     const step = steps[stepIndex];
 
@@ -137,11 +167,12 @@ export default function AppTour() {
     }
 
     const startTour = useCallback(() => {
+        if (!signedIn) return;
         window.localStorage.removeItem(TOUR_KEY);
         setStepIndex(0);
         setOpen(true);
         if (pathname !== steps[0]?.href) router.push(steps[0]!.href);
-    }, [pathname, router]);
+    }, [pathname, router, signedIn]);
 
     useEffect(() => {
         window.addEventListener(JOURNAL_START_TOUR_EVENT, startTour);
@@ -165,7 +196,6 @@ export default function AppTour() {
                     left: rect.left - 7,
                     width: rect.width + 14,
                     height: rect.height + 14,
-                    placePanelAbove: rect.top > window.innerHeight / 2,
                 });
             });
         };
@@ -199,7 +229,7 @@ export default function AppTour() {
 
     return (
         <>
-            {ready && open && step && (
+            {ready && signedIn && open && step && (
                 <>
                     {activeSpotlight && (
                         <div
@@ -208,7 +238,7 @@ export default function AppTour() {
                             style={{ top: activeSpotlight.top, left: activeSpotlight.left, width: activeSpotlight.width, height: activeSpotlight.height, boxShadow: "0 0 0 100vmax rgb(4 8 9 / 72%)" }}
                         />
                     )}
-                    <div className={cn("pointer-events-none fixed inset-x-3 z-50 flex justify-center sm:inset-x-6", activeSpotlight?.placePanelAbove ? "top-4 sm:top-6" : "bottom-[calc(0.75rem+env(safe-area-inset-bottom))] sm:bottom-6")}>
+                    <div className="pointer-events-none fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 flex justify-center sm:inset-x-6 sm:bottom-6">
                         <section aria-label="Journal introduction" aria-live="polite" className="border-paper/15 bg-ink/95 text-paper pointer-events-auto w-full max-w-xl rounded-[24px] border p-5 shadow-2xl backdrop-blur-xl sm:p-6">
                             <div className="flex items-start gap-4">
                                 <span className="border-paper/15 bg-paper/10 flex size-10 shrink-0 items-center justify-center rounded-full border">

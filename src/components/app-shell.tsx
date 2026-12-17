@@ -1,6 +1,6 @@
 "use client";
 
-import AppTour from "@/components/app-tour";
+import AppTour, { useTourAuth } from "@/components/app-tour";
 import { JOURNAL_START_TOUR_EVENT } from "@/lib/journal";
 import { cn } from "cn";
 import { Archive, BookOpenText, Flag, HelpCircle, Menu, Settings2, Sparkles, X } from "lucide-react";
@@ -28,6 +28,7 @@ function JournalMark() {
 export default function AppShell({ children }: PropsWithChildren) {
     const pathname = usePathname();
     const [menuOpen, setMenuOpen] = useState(false);
+    const { ready: authReady, signedIn } = useTourAuth();
 
     useEffect(() => {
         if (!menuOpen) return;
@@ -122,10 +123,12 @@ export default function AppShell({ children }: PropsWithChildren) {
                         <p className="text-paper-muted text-sm leading-relaxed">
                             <span className="font-britney-bold text-lg">The Journal</span> — made for two, kept for always.
                         </p>
-                        <button type="button" onClick={() => window.dispatchEvent(new Event(JOURNAL_START_TOUR_EVENT))} className="text-paper-muted hover:text-paper inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-xs font-medium transition-colors" aria-label="Take a tour of the journal">
-                            <HelpCircle className="size-4" />
-                            Take the tour
-                        </button>
+                        {authReady && signedIn && (
+                            <button type="button" onClick={() => window.dispatchEvent(new Event(JOURNAL_START_TOUR_EVENT))} className="text-paper-muted hover:text-paper inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-xs font-medium transition-colors" aria-label="Take a tour of the journal">
+                                <HelpCircle className="size-4" />
+                                Take the tour
+                            </button>
+                        )}
                     </div>
                 </footer>
                 <AppTour />

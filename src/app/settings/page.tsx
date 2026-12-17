@@ -3,6 +3,7 @@
 import BackupPanel from "@/components/backup-panel";
 import { useBackground } from "@/components/bg-switch";
 import PageIntro from "@/components/page-intro";
+import { useTourAuth } from "@/components/app-tour";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -23,6 +24,9 @@ import { type FormEvent, useState } from "react";
 const RESET_CONFIRMATION = "DELETE JOURNAL DATA";
 
 function TourSection() {
+    const { ready, signedIn } = useTourAuth();
+    if (!ready || !signedIn) return null;
+
     return (
         <section className="panel animate-enter-delayed overflow-hidden p-5 sm:p-8">
             <div className="flex h-full flex-col justify-between gap-6">
